@@ -11,7 +11,8 @@ The [Gift Alchemy GitHub Pages site](https://latipping.github.io/Gift-Alchemy/) 
 ## Use the app
 
 - **People** creates profiles and named groups. Dates can be entered as DD/MM or DD/MM/YYYY.
-- **Discover** saves sorting progress per recipient, deck, mode and occasion. Quick shows broad interests, Intelligent prioritises related interests, and Full includes every applicable card. Choose **Review choices** to revisit earlier answers.
+- **Discover** saves sorting progress per recipient, deck, mode and occasion. Quick shows broad cards. Intelligent keeps every applicable card and moves related cards forward as you answer. Full uses deck order. The applicable and unanswered counts are shown separately. Choose **Review choices** to revisit answers.
+- **Occasions** creates dated plans from Home, Presents or Calendar. Open a plan to add gifts with that occasion already selected and see them grouped by status. Add optional recipients to preselect them on new gifts. From Calendar or Home’s upcoming dates, choose an event to see its people, then choose a person to see their gifts at every status. Gifts linked to the event appear first.
 - **Creative combinations** works without a profile or AI. Pick participating decks, lock or replace draws, and save a combination or turn it into a present idea.
 - **Presents** and **Greeting cards** maintain separate records. Select several recipients for a joint gift with one cost.
 - **Home** links to spending, calendar and decks. **Settings** contains backup and restore, CSV exports and optional AI configuration.
@@ -20,7 +21,7 @@ Before changing browsers, changing site addresses or clearing website data, expo
 
 ## AI providers
 
-**Copy AI prompt** works without credentials and lets you review or edit the text before sending it to an external chat. OpenAI and Gemini settings accept your own model and API key. The key lives in session storage and is excluded from backups. Browser calls can fail if the provider blocks the request, the model is unavailable or quota is exhausted. Provider charges may apply. Use the copy workflow in those cases. A commercial deployment should route provider calls through a server with its own authentication and secret storage.
+**Copy AI prompt** works without credentials and lets you review or edit the text before sending it to an external chat. After you save an OpenAI or Gemini API key, Settings loads available models in a dropdown. If the provider blocks model listing, you can still enter a model ID manually. Each provider’s key stays in this browser’s local site data across app restarts and is excluded from backups. Keys are stored without app-level encryption. Use **Clear API key** to remove the selected provider’s key or **Clear local data** to remove both keys and your records. Clearing the site’s browser data also removes the keys. Browser calls can fail if the provider blocks the request, the model is unavailable or quota is exhausted. Provider charges may apply. Use the copy workflow in those cases. A commercial deployment should route provider calls through a server with its own authentication and secret storage.
 
 Direct requests show an editable preview. Profile observations and card notes are opt-in. Profiles are labelled by number, but gift, preference and free-text fields may still contain personal information. Review the preview before sending. Suggestions are estimates and the app does not perform live product research.
 

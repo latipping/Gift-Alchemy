@@ -19,9 +19,11 @@ function restoreDiscovery() {
     : "quick";
   scope = selection.scope === "occasion" && occasion ? "occasion" : "profile";
   ideas = [];
+  if (target() && sortingSession()) refreshSort(sortingSession());
 }
 
 function chooseDiscovery(key, value) {
+  if (key === "occasion") value = resolveOccasion(value);
   if (
     ["person", "occasion"].includes(key) &&
     value !== (key === "person" ? person : occasion)
@@ -88,55 +90,120 @@ function cardApplies(card) {
   );
 }
 
+function eligibleCards() {
+  const d = currentDeck();
+  const applicable = d.cards.filter(cardApplies);
+  const ids = new Set(applicable.map((card) => card.id));
+  return mode === "quick"
+    ? applicable.filter((card) => !ids.has(card.parent))
+    : applicable;
+}
+
+function interestWords(text) {
+  return (text.toLowerCase().match(/[a-z]{4,}/g) ?? [])
+    .filter(
+      (word) =>
+        ![
+          "about",
+          "activities",
+          "activity",
+          "gifts",
+          "ideas",
+          "other",
+          "with",
+          "their",
+          "hobbies",
+          "something",
+        ].includes(word),
+    )
+    .map((word) => word.replace(/(?:ing|s)$/, ""));
+}
+
+function prioritiseNext(session, cards, answers) {
+  if (mode !== "smart" || !cards.length) return;
+  const inherited = { ...target().ratings, ...answers };
+  const words = new Set(
+    S.decks
+      .find((d) => d.id === "d0")
+      ?.cards.filter(
+        (card) =>
+          cardApplies(card) && ["yes", "maybe"].includes(inherited[card.id]),
+      )
+      .flatMap((card) => interestWords(card.text)) ?? [],
+  );
+  const byId = new Map(cards.map((card) => [card.id, card]));
+  const score = (card) => {
+    const parent = inherited[card.parent];
+    if (["yes", "maybe"].includes(parent)) return 3;
+    if (["no", "exclude"].includes(parent)) return -1;
+    if (
+      interestWords(card.text + " " + (card.alt ?? "")).some((word) =>
+        words.has(word),
+      )
+    )
+      return 2;
+    return card.parent ? 0 : 1;
+  };
+  const tail = session.ids.slice(session.pos);
+  tail.sort((a, b) => score(byId.get(b)) - score(byId.get(a)));
+  session.ids.splice(session.pos, tail.length, ...tail);
+}
+
+function refreshSort(session) {
+  const cards = eligibleCards();
+  const ids = new Set(cards.map((card) => card.id));
+  const answers = ratings();
+  const seen = new Set(session.ids.slice(0, session.pos));
+  const wasNext = session.ids[session.pos];
+  const pending = session.ids
+    .slice(session.pos)
+    .filter((id) => ids.has(id) && (session.review || !answers[id]));
+  const queued = new Set(pending);
+  for (const card of cards) {
+    if (
+      !seen.has(card.id) &&
+      !queued.has(card.id) &&
+      (session.review || !answers[card.id])
+    )
+      pending.push(card.id);
+  }
+  session.ids.splice(session.pos, session.ids.length - session.pos, ...pending);
+  if (session.ids[session.pos] !== wasNext || session.needsPriority) {
+    prioritiseNext(session, cards, answers);
+    delete session.needsPriority;
+  }
+}
+
 function startSort(redo = false) {
   if (!target()) return;
-  if (scope === "occasion" && !occasion) return;
   const existing = sortingSession();
-  if (
-    existing &&
-    existing.pos < existing.ids.length &&
-    !redo &&
-    currentCard()
-  ) {
-    render();
-    return;
+  const session =
+    redo || !existing
+      ? { ids: [], pos: 0, history: [], review: redo }
+      : existing;
+  if (session.pos === session.ids.length && !redo && session.review) {
+    session.review = false;
   }
-  const previous = ratings();
-  const inherited = { ...target().ratings, ...previous };
-  const cards = currentDeck().cards.filter(
-    (card) => cardApplies(card) && (redo || !previous[card.id]),
-  );
-  const ordered =
-    mode === "quick" ? cards.filter((card) => !card.parent) : cards;
-  if (mode === "smart") {
-    const priority = (card) => {
-      if (!card.parent) return 1;
-      if (["yes", "maybe"].includes(inherited[card.parent])) return 0;
-      return inherited[card.parent] === "no" ? 3 : 2;
-    };
-    ordered.sort((a, b) => priority(a) - priority(b));
-  }
-  S.discovery.sessions[sessionKey()] = {
-    ids: ordered.map((card) => card.id),
-    pos: 0,
-    history: [],
-  };
+  if (session.review === undefined) session.review = false;
+  refreshSort(session);
+  S.discovery.sessions[sessionKey()] = session;
   save();
   render();
 }
 
-function rate(value) {
+function rate(value, fromSwipe = false) {
   const card = currentCard();
   const session = sortingSession();
   if (!card || !target()) return;
   const answers = ratings(true);
   session.history.push([session.pos, answers[card.id] ?? null]);
   answers[card.id] = value;
-  do {
-    session.pos++;
-  } while (session.pos < session.ids.length && !currentCard());
-  save();
+  session.pos++;
+  session.needsPriority = true;
+  refreshSort(session);
+  const saved = save();
   renderSortFocus();
+  if (saved && fromSwipe) showSwipeFeedback(value);
 }
 
 function undo() {
@@ -201,6 +268,16 @@ document.addEventListener("pointermove", (event) => {
   );
 });
 
+function showSwipeFeedback(value) {
+  const feedback = $("swipeFeedback");
+  if (!feedback) return;
+  feedback.classList.add(value === "yes" ? "swipe-yes" : "swipe-no");
+  feedback.textContent = value === "yes" ? "✓ Yes" : "✕ No";
+  setTimeout(() => {
+    feedback.textContent = "";
+  }, 700);
+}
+
 function finishSwipe(event) {
   if (swipeStart?.id !== event.pointerId) return;
   const { card, x, y } = swipeStart;
@@ -210,10 +287,11 @@ function finishSwipe(event) {
   const dx = event.clientX - x;
   if (
     event.type === "pointerup" &&
+    card === $("swipe") &&
     Math.abs(dx) >= 65 &&
     Math.abs(dx) > Math.abs(event.clientY - y)
   ) {
-    rate(dx > 0 ? "yes" : "no");
+    rate(dx > 0 ? "yes" : "no", true);
   }
 }
 
@@ -226,6 +304,14 @@ function sortingPanel() {
   const c = currentCard();
   const session = sortingSession();
   const answers = ratings();
+  const eligible = eligibleCards();
+  const unreviewed = eligible.filter((card) => !answers[card.id]).length;
+  const explanation = {
+    quick: "Broad cards only. Decks without subcategories include every card.",
+    smart:
+      "All applicable cards, with related interests and ideas brought forward as you answer.",
+    full: "All applicable cards in deck order.",
+  }[mode];
   const previous =
     c &&
     (answers[c.id] ?? (scope === "occasion" ? target().ratings?.[c.id] : null));
@@ -255,11 +341,13 @@ function sortingPanel() {
     )}</select></label>
     <label>Save choices to <select onchange="chooseDiscovery('scope',this.value)">${opts([["profile", "Permanent profile"], ...(occasion ? [["occasion", "This occasion"]] : [])], scope)}</select></label>
     </div>
+    <p class="muted">${explanation}</p><p>${eligible.length} applicable · ${unreviewed} unanswered</p>
     <div class="row">${btn("Start / resume", "startSort()")}${btn("Review choices", "startSort(true)", "secondary")}</div>
     ${
       c
         ? `<p role="status">${session.pos + 1} of ${session.ids.length} · ${esc(d.name)}</p>
       <div class="swipe" id="swipe" style="--deck:${d.color}">
+        <span class="swipe-feedback" id="swipeFeedback" role="status"></span>
         <h4 id="sortCardHeading" tabindex="-1">${esc(c.alt ? "Which would they prefer?" : c.text)}</h4>
         ${
           c.alt
@@ -272,7 +360,7 @@ function sortingPanel() {
       ${c.alt ? "" : `<div class="row sort-actions">${btn("No", "rate('no')", "danger")}${btn("Maybe", "rate('maybe')", "secondary")}${btn("Yes", "rate('yes')")}</div>`}
       <div class="row sort-actions">${btn("Don’t know", "rate('unknown')", "secondary")}${btn("Note", "detail()", "secondary")}${btn("Exclude", "rate('exclude')", "danger")}</div>`
         : session
-          ? '<p role="status">Round complete.</p>'
+          ? '<p role="status">No cards left in this round. Use Review choices to revisit answers.</p><span class="swipe-feedback" id="swipeFeedback" role="status"></span>'
           : ""
     }
     ${session?.history.length ? `<div class="sort-actions">${btn("Undo last choice", "undo()", "secondary")}</div>` : ""}
@@ -504,7 +592,7 @@ function discover() {
       ],
       person,
     )}</select></label>
-    <label>Occasion <select onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
+    <label>Occasion <select aria-label="Occasion" onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
     </div>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}
     ${brainstormPanel()}${aiPanel()}`;

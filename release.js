@@ -49,6 +49,13 @@ function deletePerson(id) {
   )
     return;
   S.people = S.people.filter((profile) => profile.id !== id);
+  for (const occasion of S.occasions) {
+    if (Array.isArray(occasion.recipients)) {
+      occasion.recipients = occasion.recipients.filter(
+        (member) => member !== id,
+      );
+    }
+  }
   for (const group of S.groups)
     group.members = group.members.filter((member) => member !== id);
   for (const item of [...S.gifts, ...S.greetings])
@@ -235,6 +242,7 @@ async function restore(file) {
     )
       return;
     writeState(next);
+    if (next.settings.provider !== S.settings.provider) resetModelList();
     S = next;
     storageError = "";
     restoreDiscovery();
@@ -261,7 +269,7 @@ function clearLocalData() {
     return;
   try {
     localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem("gaKey");
+    clearAllAIKeys();
     S = migrateState(emptyState());
     storageError = "";
     restoreDiscovery();
@@ -272,6 +280,7 @@ function clearLocalData() {
 }
 
 function initialise() {
+  migrateSessionAIKey();
   restoreDiscovery();
   render();
   if ("serviceWorker" in navigator && window.isSecureContext) {

@@ -17,6 +17,9 @@ header {
   justify-content: space-between;
   align-items: center;
 }
+header h1 {
+  margin-bottom: 5px;
+}
 h1,
 h2,
 h3 {
@@ -59,6 +62,20 @@ nav button {
   color: #456052;
   font-size: 12px;
   padding: 12px 2px;
+}
+nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  line-height: 1.2;
+  min-width: 0;
+  padding: 8px 3px;
+}
+.nav-icon {
+  font-size: 16px;
+  line-height: 20px;
 }
 nav button.active {
   background: #e0e9db;
@@ -429,4 +446,90 @@ summary {
   .swipe {
     transform: none;
   }
+}
+
+.event-row {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.deck-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.deck-toolbar button,
+.deck-actions button {
+  font-size: 0.875rem;
+  padding: 8px 10px;
+}
+.decks-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+}
+.deck-panel {
+  margin: 0;
+  padding: 12px;
+}
+.deck-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.deck-heading h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+.deck-count {
+  flex: none;
+  padding: 2px 7px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--deck-colour) 60%, white);
+  color: #263c34;
+}
+.deck-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.deck-actions button {
+  min-width: 0;
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
+}
+
+.swipe {
+  position: relative;
+}
+.swipe-feedback:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.swipe .swipe-feedback {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.swipe-yes {
+  background: #17623c;
+  color: white;
+}
+.swipe-no {
+  background: #a02d40;
+  color: white;
 }

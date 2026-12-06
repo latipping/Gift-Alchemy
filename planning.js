@@ -1,3 +1,16 @@
+function deadlineRows() {
+  return [...S.gifts, ...S.greetings]
+    .filter(
+      (record) =>
+        record.deadline && !["Given", "Posted"].includes(record.status),
+    )
+    .map((record) => ({
+      recordId: record.id,
+      date: record.deadline,
+      name: record.name + " · Deadline",
+    }));
+}
+
 function upcomingDates() {
   const today = new Date();
   const year = today.getFullYear();
@@ -6,25 +19,113 @@ function upcomingDates() {
     String(today.getMonth() + 1).padStart(2, "0"),
     String(today.getDate()).padStart(2, "0"),
   ].join("-");
-  const deadlines = [...S.gifts, ...S.greetings]
-    .filter(
-      (record) =>
-        record.deadline && !["Given", "Posted"].includes(record.status),
-    )
-    .map((record) => ({
-      date: record.deadline,
-      name: record.name + " · Deadline",
-    }));
   return [
     ...new Map(
-      [...dateRows(year), ...dateRows(year + 1), ...deadlines].map((row) => [
-        row.date + ":" + row.name,
-        row,
-      ]),
+      [...dateRows(year), ...dateRows(year + 1), ...deadlineRows()].map(
+        (row) => [JSON.stringify(row), row],
+      ),
     ).values(),
   ]
     .filter((row) => row.date >= localDate)
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+let selectedEvent;
+let eventSource;
+let eventPersonId;
+let giftBackPage;
+
+function calendarEventRow(row) {
+  return `<p>${btn(
+    esc(displayProfileDate(row.date) + " · " + row.name),
+    `openCalendarEvent(${esc(JSON.stringify(row))})`,
+    "secondary event-row",
+  )}</p>`;
+}
+
+function openCalendarEvent(row) {
+  eventSource = page;
+  selectedEvent = row;
+  go("Event people");
+}
+
+function eventRecipients(row) {
+  const ids = new Set([row.personId]);
+  const records = [...S.gifts, ...S.greetings];
+  if (row.occasionId) {
+    const plan = S.occasions.find((item) => item.id === row.occasionId);
+    for (const id of plan?.recipients ?? []) ids.add(id);
+    for (const record of records.filter(
+      (item) => item.occasion === row.occasionId,
+    )) {
+      for (const id of record.recipients) ids.add(id);
+    }
+  }
+  if (row.recordId) {
+    const record = records.find((item) => item.id === row.recordId);
+    for (const id of record?.recipients ?? []) ids.add(id);
+  }
+  return S.people.filter((profile) => ids.has(profile.id));
+}
+
+function eventRecipientButtons(row, backPage) {
+  const people = eventRecipients(row);
+  return people.length
+    ? `<div class="row">${people
+        .map((profile) =>
+          btn(
+            esc(profile.name),
+            `openEventPerson('${profile.id}', ${esc(JSON.stringify(row))}, '${backPage}')`,
+            "secondary",
+          ),
+        )
+        .join("")}</div>`
+    : "";
+}
+
+function eventPeople() {
+  const row = selectedEvent;
+  return `${btn("Back to " + eventSource, "go(eventSource)", "secondary")}
+    <h2>${esc(row.name)}</h2><p>${esc(displayProfileDate(row.date))}</p>
+    <h3>People</h3>
+    ${eventRecipientButtons(row, "Event people") || "<p>No people are linked to this event yet.</p>"}
+    ${
+      row.occasionId
+        ? `<p>${btn("Open occasion plan", `openOccasion('${row.occasionId}')`)}</p>`
+        : row.christmasYear
+          ? `<p>${btn("Start Christmas plan", `openChristmasPlan(${row.christmasYear})`)}</p>`
+          : ""
+    }`;
+}
+
+function openChristmasPlan(year) {
+  const id = resolveOccasion(`christmas:${year}`);
+  if (save()) openOccasion(id);
+}
+
+function openEventPerson(id, row, backPage) {
+  eventPersonId = id;
+  selectedEvent = row;
+  giftBackPage = backPage;
+  go("Person gifts");
+}
+
+function eventPersonGifts() {
+  const profile = S.people.find((person) => person.id === eventPersonId);
+  const gifts = S.gifts.filter((gift) =>
+    gift.recipients.includes(eventPersonId),
+  );
+  const isEventGift = (gift) =>
+    gift.id === selectedEvent.recordId ||
+    (selectedEvent.occasionId && gift.occasion === selectedEvent.occasionId);
+  const linked = gifts.filter(isEventGift);
+  const other = gifts.filter((gift) => !isEventGift(gift));
+  const show = (list) => list.map((gift) => recordCard(gift, false)).join("");
+  return `${btn(giftBackPage === "Event people" ? "Back to event" : "Back to occasion plan", "go(giftBackPage)", "secondary")}
+    <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
+    ${linked.length ? `<h3>For this event</h3>${show(linked)}` : ""}
+    ${other.length ? `<h3>${linked.length ? "Other gifts" : "All statuses"}</h3>${show(other)}` : ""}
+    ${gifts.length ? "" : "<p>No gifts recorded for this person yet.</p>"}`;
 }
 
 function printCalendar() {
