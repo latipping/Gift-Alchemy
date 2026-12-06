@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v19", "shell-browser-test-update"),
+          body.toString().replace("shell-v24", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -258,17 +258,61 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");
-    for (const name of ["Alex Example", "Jamie Example", "Temporary Person"]) {
+    for (const name of ["Temporary Person", "Alex Example", "Jamie Example"]) {
       await btn("+ Person");
       await fill("name", name);
       if (name.startsWith("Alex")) {
         await fill("birthday", "29/02");
         await fill("anniversary", "12/07/2010");
+      } else if (name.startsWith("Jamie")) {
+        await fill("birthday", "11/08");
       }
       await modalBtn("Save");
     }
+    assert.deepEqual(await page.locator("main .panel h3").allTextContents(), [
+      "Alex Example",
+      "Jamie Example",
+      "Temporary Person",
+    ]);
+    await btn("+ Group");
+    assert.deepEqual(
+      await page
+        .locator("dialog .recipient-check")
+        .allTextContents()
+        .then((labels) => labels.map((label) => label.trim())),
+      ["Alex Example", "Jamie Example", "Temporary Person"],
+    );
+    await modalBtn("Cancel");
     await btn("Edit");
     await fill("rel", "Friend");
+    await page
+      .getByText("Use an address from Contacts", { exact: true })
+      .click();
+    await page.locator("#contactFile").setInputFiles({
+      name: "example.vcf",
+      mimeType: "text/vcard",
+      buffer: Buffer.from(
+        [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          "FN:Private fixture name",
+          "item1.ADR;type=HOME:;;12 Synthetic Lane;Exampletown;;AB1 2CD;United Kingdom",
+          "item2.ADR;type=WORK:;;99 Fixture Road;Other Place;;ZZ9 9ZZ;United Kingdom",
+          "EMAIL:private@example.invalid",
+          "END:VCARD",
+          "",
+        ].join("\r\n"),
+      ),
+    });
+    await page.getByRole("button", { name: /Home.*12 Synthetic Lane/ }).click();
+    const importedAddress =
+      "12 Synthetic Lane\nExampletown\nAB1 2CD\nUnited Kingdom";
+    assert.equal(await page.locator("#address").inputValue(), importedAddress);
+    assert.equal(
+      await page.locator("dialog #name").inputValue(),
+      "Alex Example",
+    );
+
     await modalBtn("Save");
     await page
       .locator(".panel")
@@ -284,6 +328,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     const initial = await snapshot();
     assert.equal(initial.people.length, 2);
     assert.equal(initial.people[0].relationship, "Friend");
+    assert.equal(initial.people[0].address, importedAddress);
+    assert.doesNotMatch(
+      JSON.stringify(initial),
+      /private@example\.invalid|99 Fixture Road/,
+    );
+
     assert.equal(initial.groups[0].members.length, 2);
     assert.equal(
       await page.evaluate(
@@ -456,6 +506,40 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     );
     await modalBtn("Cancel");
     await nav("Discover");
+    await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    const personalOccasion = page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true });
+    const labels = () => personalOccasion.locator("option").allTextContents();
+    const alexBirthday = (await snapshot()).occasions.find(
+      (item) => item.name === "Alex Example · Birthday",
+    );
+    assert.ok(
+      (await labels()).some((label) =>
+        label.includes("Alex Example · Birthday"),
+      ),
+    );
+    assert.ok(
+      !(await labels()).some((label) =>
+        label.includes("Jamie Example · Birthday"),
+      ),
+    );
+    await personalOccasion.selectOption(alexBirthday.id);
+    await page.getByLabel("Person or group").selectOption(initial.people[1].id);
+    assert.equal(await personalOccasion.inputValue(), "");
+    assert.ok(
+      !(await labels()).some((label) =>
+        label.includes("Alex Example · Birthday"),
+      ),
+    );
+    assert.ok(
+      (await labels()).some((label) =>
+        label.includes("Jamie Example · Birthday"),
+      ),
+    );
+    assert.ok((await labels()).some((label) => label.includes("Christmas")));
+    await page.getByLabel("Person or group").selectOption("");
+    assert.ok(!(await labels()).some((label) => label.includes("Birthday")));
     await page.getByLabel("Person or group").selectOption(initial.people[0].id);
     await btn("Start / resume");
     const cardHeading = () => page.locator("#sortCardHeading").innerText();
@@ -694,9 +778,19 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("Greeting cards");
     await btn("+ Add");
     await fill("name", "Year-end greeting");
+    for (const checkbox of await page.locator("dialog [name=recipient]").all())
+      await checkbox.uncheck();
+    await page.locator("dialog [name=recipient]").first().check();
+    await modalBtn("Use saved recipient address");
+    assert.equal(
+      await page.locator("#recordAddress").inputValue(),
+      importedAddress,
+    );
+
     await page.locator("#status").selectOption("Written");
     await modalBtn("Save");
     assert.equal((await snapshot()).greetings[0].status, "Written");
+    assert.equal((await snapshot()).greetings[0].address, importedAddress);
     await btn("Settings");
     await btn("Manage decks");
     await btn("Restore defaults");
@@ -756,14 +850,35 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("checkbox", { name: "Test A / Test B" }).check();
     await modalBtn("Print checked");
     await page.evaluate(() => {
-      window.print = () => {};
+      window.printCalls = 0;
+      window.print = () => {
+        window.printCalls++;
+      };
     });
-    await modalBtn("Print");
+    await modalBtn("Preview");
+    await page
+      .getByRole("heading", { name: "Discovery cards", exact: true })
+      .waitFor();
+    assert.equal(await page.evaluate(() => window.printCalls), 0);
     assert.equal(await page.locator("#print .sheet").count(), 2);
     assert.equal(
       await page.locator(".print-back").evaluate((el) => el.style.gridColumn),
       "3",
     );
+    await btn("Next page");
+    await page.getByText("Page 2 of 2", { exact: true }).waitFor();
+    const cardDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download PDF" }).click();
+    const downloadedCards = (
+      await readFile(await (await cardDownload).path())
+    ).toString("latin1");
+    assert.match(downloadedCards, /^%PDF-1.4/);
+    assert.match(downloadedCards, /\/Count 2\b/);
+    assert.match(downloadedCards, /\/MediaBox \[0 0 595\.28 841\.89\]/);
+    const xrefOffset = Number(/startxref\n(\d+)/.exec(downloadedCards)[1]);
+    assert.equal(downloadedCards.slice(xrefOffset, xrefOffset + 4), "xref");
+    await btn("Print");
+    assert.equal(await page.evaluate(() => window.printCalls), 1);
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.locator("nav").isVisible(), false);
     const pdf = await page.pdf({
@@ -773,6 +888,26 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.match(pdf.toString("latin1"), /\/Count 2\b/);
     assert.match(pdf.toString("latin1"), /\/MediaBox \[0 0 (595|594)\./);
     await page.emulateMedia({ media: "screen" });
+    await btn("Close preview");
+    await nav("Home");
+    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
+    await context.setOffline(true);
+    await btn("Print calendar");
+    await page.locator("#calendarFormat").selectOption("perpetual");
+    await modalBtn("Preview");
+    await page
+      .getByRole("heading", { name: "Calendar", exact: true })
+      .waitFor();
+    const calendarDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download PDF" }).click();
+    assert.match(
+      (await readFile(await (await calendarDownload).path())).toString(
+        "latin1",
+      ),
+      /\/Count [1-9]/,
+    );
+    await btn("Close preview");
+    await context.setOffline(false);
 
     await btn("Settings");
     await page.route("https://api.openai.com/v1/models", async (route) => {
