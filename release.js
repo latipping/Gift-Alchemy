@@ -49,6 +49,13 @@ function deletePerson(id) {
   )
     return;
   S.people = S.people.filter((profile) => profile.id !== id);
+  for (const occasion of S.occasions) {
+    if (Array.isArray(occasion.recipients)) {
+      occasion.recipients = occasion.recipients.filter(
+        (member) => member !== id,
+      );
+    }
+  }
   for (const group of S.groups)
     group.members = group.members.filter((member) => member !== id);
   for (const item of [...S.gifts, ...S.greetings])
