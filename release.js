@@ -242,7 +242,7 @@ async function restore(file) {
     )
       return;
     writeState(next);
-    if (next.settings.provider !== S.settings.provider) clearAIKey();
+    if (next.settings.provider !== S.settings.provider) resetModelList();
     S = next;
     storageError = "";
     restoreDiscovery();
@@ -269,7 +269,7 @@ function clearLocalData() {
     return;
   try {
     localStorage.removeItem(STORAGE_KEY);
-    clearAIKey();
+    clearAllAIKeys();
     S = migrateState(emptyState());
     storageError = "";
     restoreDiscovery();
@@ -280,6 +280,7 @@ function clearLocalData() {
 }
 
 function initialise() {
+  migrateSessionAIKey();
   restoreDiscovery();
   render();
   if ("serviceWorker" in navigator && window.isSecureContext) {

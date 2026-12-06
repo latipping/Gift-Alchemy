@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v7", "shell-browser-test-update"),
+          body.toString().replace("shell-v8", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -502,7 +502,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       async (route) => {
         assert.equal(
           route.request().headers()["x-goog-api-key"],
-          "synthetic-credential",
+          "synthetic-credential-gemini",
         );
         const query = new URL(route.request().url()).searchParams;
         assert.equal(query.has("key"), false);
@@ -533,7 +533,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         }
       },
     );
-    await fill("key", "synthetic-credential");
+    await fill("key", "synthetic-credential-gemini");
     await btn("Save AI settings");
     await page
       .locator("#model option[value='gemini-2.5-pro']")
@@ -590,6 +590,37 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     );
 
     await btn("Settings");
+    await page.close();
+    page = await context.newPage();
+    watch();
+    await page.route("https://api.openai.com/v1/models", (route) =>
+      route.fulfill({ json: { data: [{ id: "gpt-4o-mini" }] } }),
+    );
+    await page.route(
+      "https://generativelanguage.googleapis.com/v1beta/models",
+      (route) => route.fulfill({ json: { models: [] } }),
+    );
+    await page.goto(url);
+    await btn("Settings");
+    assert.equal(
+      await page.locator("#key").getAttribute("placeholder"),
+      "Key saved on this device",
+    );
+    assert.equal(await page.locator("#key").inputValue(), "");
+    assert.deepEqual(
+      await page.evaluate(() => [savedAIKey("openai"), savedAIKey("gemini")]),
+      ["synthetic-credential", "synthetic-credential-gemini"],
+    );
+    await page.getByLabel("Provider").selectOption("openai");
+    assert.equal(
+      await page.locator("#key").getAttribute("placeholder"),
+      "Key saved on this device",
+    );
+    await btn("Clear API key");
+    assert.deepEqual(
+      await page.evaluate(() => [savedAIKey("openai"), savedAIKey("gemini")]),
+      ["", "synthetic-credential-gemini"],
+    );
     const backupEvent = page.waitForEvent("download");
     await btn("Export backup");
     const backupFile = await (await backupEvent).path();
@@ -607,6 +638,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       /Joint example gift.*42/,
     );
     await btn("Clear local data");
+    assert.deepEqual(
+      await page.evaluate(() => [savedAIKey("openai"), savedAIKey("gemini")]),
+      ["", ""],
+    );
+
     await page.locator("input[type=file]").setInputFiles(backupFile);
     await page.waitForFunction(
       () => S.gifts.length === 1 && S.discovery.saved.length === 1,

@@ -127,7 +127,7 @@ let modelLoadState = "";
 let modelListRequest = 0;
 
 function aiSettingsPanel() {
-  const hasKey = Boolean(sessionStorage.getItem("gaKey"));
+  const hasKey = Boolean(savedAIKey());
   const status = hasKey ? modelLoadState : "";
   const choices = hasKey ? [...modelOptions] : [];
   const current = S.settings.model;
@@ -142,8 +142,8 @@ function aiSettingsPanel() {
       ],
       S.settings.provider,
     )}</select>
-    <label for="key">API key (this browser session only)</label>
-    <input type="password" id="key" autocomplete="off" placeholder="${hasKey ? "Key saved for this session" : "Enter API key"}">
+    <label for="key">API key (saved on this device)</label>
+    <input type="password" id="key" autocomplete="off" placeholder="${hasKey ? "Key saved on this device" : "Enter API key"}">
     ${
       choices.length
         ? `<label for="model">Model</label><select id="model" onchange="saveModelChoice(this.value)">${opts(choices, current)}</select>`
@@ -154,22 +154,63 @@ function aiSettingsPanel() {
     <p role="status">${esc(status)}</p>
     <p class="muted">AI sends selected profile information to the chosen provider. Browser API calls may be blocked by provider or browser restrictions. Use a personal API key.</p>
     <div class="row">${btn("Save AI settings", "storeAISettings()")}
-    ${hasKey ? btn("Clear API key", "clearAIKey();render()", "secondary") : ""}</div>`;
+    ${hasKey ? btn("Clear API key", "clearAIKey()", "secondary") : ""}</div>`;
 }
 
 function selectAIProvider(provider) {
   S.settings.provider = provider;
   S.settings.model = provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini";
-  clearAIKey();
-  save();
-  render();
+  resetModelList();
+  if (save()) go("Settings");
 }
 
-function clearAIKey() {
-  sessionStorage.removeItem("gaKey");
+function aiKeyStorageName(provider) {
+  return "giftAlchemyApiKey-" + (provider === "gemini" ? "gemini" : "openai");
+}
+
+function savedAIKey(provider = S.settings.provider) {
+  try {
+    return localStorage.getItem(aiKeyStorageName(provider)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function migrateSessionAIKey() {
+  if (storageError) return;
+  try {
+    const previous = sessionStorage.getItem("gaKey");
+    if (!previous) return;
+    if (!savedAIKey())
+      localStorage.setItem(aiKeyStorageName(S.settings.provider), previous);
+    sessionStorage.removeItem("gaKey");
+  } catch {
+    // Leave the previous session value available for migration on a later load.
+  }
+}
+
+function resetModelList() {
   modelOptions = [];
   modelLoadState = "";
   modelListRequest++;
+}
+
+function clearAIKey() {
+  try {
+    localStorage.removeItem(aiKeyStorageName(S.settings.provider));
+    sessionStorage.removeItem("gaKey");
+    resetModelList();
+    render();
+  } catch {
+    alert("The saved API key could not be cleared.");
+  }
+}
+
+function clearAllAIKeys() {
+  for (const provider of ["openai", "gemini"])
+    localStorage.removeItem(aiKeyStorageName(provider));
+  sessionStorage.removeItem("gaKey");
+  resetModelList();
 }
 
 function saveModelChoice(model) {
@@ -181,9 +222,17 @@ function storeAISettings() {
   const model = val("model").trim();
   if (model) S.settings.model = model;
   const key = val("key").trim();
-  if (key) sessionStorage.setItem("gaKey", key);
+  if (key) {
+    try {
+      localStorage.setItem(aiKeyStorageName(S.settings.provider), key);
+    } catch {
+      alert("The API key could not be saved on this device.");
+      return;
+    }
+    $("key").value = "";
+  }
   if (!save()) return;
-  if (sessionStorage.getItem("gaKey")) loadModels();
+  if (savedAIKey()) loadModels();
   else render();
 }
 
@@ -259,7 +308,7 @@ async function getProviderModels(provider, key, signal) {
 async function loadModels() {
   const request = ++modelListRequest;
   const provider = S.settings.provider;
-  const key = sessionStorage.getItem("gaKey");
+  const key = savedAIKey();
   if (!key) return;
   modelOptions = [];
   modelLoadState = "Loading models…";
@@ -268,15 +317,13 @@ async function loadModels() {
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const models = await getProviderModels(provider, key, controller.signal);
-    if (request !== modelListRequest || key !== sessionStorage.getItem("gaKey"))
-      return;
+    if (request !== modelListRequest || key !== savedAIKey(provider)) return;
     modelOptions = models;
     modelLoadState = models.length
       ? "Choose an available model."
       : "No compatible models were listed. Enter a model manually.";
   } catch (error) {
-    if (request !== modelListRequest || key !== sessionStorage.getItem("gaKey"))
-      return;
+    if (request !== modelListRequest || key !== savedAIKey(provider)) return;
     const message =
       error.name === "AbortError"
         ? "The request timed out."
@@ -292,7 +339,7 @@ async function loadModels() {
 }
 
 async function generate(extra = "") {
-  const key = sessionStorage.getItem("gaKey");
+  const key = savedAIKey();
   if (!key) return copyPrompt(extra);
   modal(
     "Review before sending",
@@ -333,7 +380,7 @@ async function requestIdeas(text) {
   };
   setTimeout(status, 0);
   try {
-    const key = sessionStorage.getItem("gaKey");
+    const key = savedAIKey();
     const response = await fetch(url, {
       method: "POST",
       signal: controller.signal,
