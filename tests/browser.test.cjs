@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v9", "shell-browser-test-update"),
+          body.toString().replace("shell-v10", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -252,6 +252,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.mouse.move(box.x + 120, box.y + 80);
     await page.mouse.up();
     assert.equal(Object.values((await snapshot()).people[0].ratings)[0], "yes");
+    await page.locator("#swipeFeedback.swipe-yes").getByText("✓ Yes").waitFor();
+    await page.getByText("✓ Yes", { exact: true }).waitFor({ state: "hidden" });
+    const nextBox = await page.locator("#swipe").boundingBox();
+    await page.mouse.move(nextBox.x + 130, nextBox.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(nextBox.x + 30, nextBox.y + 80);
+    await page.mouse.up();
+    await page.locator("#swipeFeedback.swipe-no").getByText("✕ No").waitFor();
+    assert.deepEqual(Object.values((await snapshot()).people[0].ratings), [
+      "yes",
+      "no",
+    ]);
+    await btn("Undo last choice");
+    assert.equal(await page.getByText("✕ No", { exact: true }).count(), 0);
+
     const second = await cardHeading();
     await page.close();
     page = await context.newPage();
