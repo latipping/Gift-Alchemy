@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Limits birthday occasions in Discover to the person selected and clears the choice when you switch recipients.
 - Sorts people alphabetically by displayed name in lists, pickers and occasion checklists.
 - Aligns button sizes and gaps across screens, and gives occasion recipients, gift actions and status sections clearer separation.
 - Adds yearly present reminders for Christmas, birthdays and anniversaries, with a separate gift record for each year.

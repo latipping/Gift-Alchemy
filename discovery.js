@@ -2,6 +2,16 @@ function currentDeck() {
   return S.decks.find((item) => item.id === deck) ?? S.decks[0];
 }
 
+function occasionAppliesToPerson(plan, personId) {
+  const birthday = /^birthday:\d{4}:([A-Za-z0-9_-]+)$/.exec(
+    plan.calendarKey || plan.id,
+  );
+  if (birthday) return birthday[1] === personId;
+  if (/\bbirthday\b/i.test(plan.name))
+    return Boolean(personId && plan.recipients?.includes(personId));
+  return true;
+}
+
 function restoreDiscovery(reprioritise = false) {
   const selection = S.discovery.selection;
   person = [...S.people, ...S.groups].some(
@@ -9,9 +19,8 @@ function restoreDiscovery(reprioritise = false) {
   )
     ? selection.person
     : "";
-  occasion = S.occasions.some((item) => item.id === selection.occasion)
-    ? selection.occasion
-    : "";
+  const plan = S.occasions.find((item) => item.id === selection.occasion);
+  occasion = plan && occasionAppliesToPerson(plan, person) ? plan.id : "";
   deck =
     S.decks.find((item) => item.id === selection.deck)?.id ?? S.decks[0].id;
   mode = ["quick", "smart", "full"].includes(selection.mode)
@@ -27,7 +36,14 @@ function restoreDiscovery(reprioritise = false) {
 }
 
 function chooseDiscovery(key, value) {
-  if (key === "occasion") value = resolveOccasion(value);
+  if (key === "occasion") {
+    const plan =
+      S.occasions.find((item) => item.id === value) ?? automaticOccasion(value);
+    value =
+      plan && occasionAppliesToPerson(plan, person)
+        ? resolveOccasion(value)
+        : "";
+  }
   selectDiscovery({ person, occasion, deck, mode, scope, [key]: value });
   save();
   if (page === "Discover") render();
@@ -640,7 +656,10 @@ function discover() {
       ],
       person,
     )}</select></label>
-    <label>Occasion <select aria-label="Occasion" onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
+    <label>Occasion <select aria-label="Occasion" onchange="chooseDiscovery('occasion',this.value)">${opts(
+      occOpts(true, (plan) => occasionAppliesToPerson(plan, person)),
+      occasion,
+    )}</select></label>
     </div>
     <p class="discover-jump"><a href="#creativeCombinations">Jump to creative combinations</a></p>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}

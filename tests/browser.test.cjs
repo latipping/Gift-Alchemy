@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v20", "shell-browser-test-update"),
+          body.toString().replace("shell-v21", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -264,6 +264,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       if (name.startsWith("Alex")) {
         await fill("birthday", "29/02");
         await fill("anniversary", "12/07/2010");
+      } else if (name.startsWith("Jamie")) {
+        await fill("birthday", "11/08");
       }
       await modalBtn("Save");
     }
@@ -470,6 +472,40 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     );
     await modalBtn("Cancel");
     await nav("Discover");
+    await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    const personalOccasion = page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true });
+    const labels = () => personalOccasion.locator("option").allTextContents();
+    const alexBirthday = (await snapshot()).occasions.find(
+      (item) => item.name === "Alex Example · Birthday",
+    );
+    assert.ok(
+      (await labels()).some((label) =>
+        label.includes("Alex Example · Birthday"),
+      ),
+    );
+    assert.ok(
+      !(await labels()).some((label) =>
+        label.includes("Jamie Example · Birthday"),
+      ),
+    );
+    await personalOccasion.selectOption(alexBirthday.id);
+    await page.getByLabel("Person or group").selectOption(initial.people[1].id);
+    assert.equal(await personalOccasion.inputValue(), "");
+    assert.ok(
+      !(await labels()).some((label) =>
+        label.includes("Alex Example · Birthday"),
+      ),
+    );
+    assert.ok(
+      (await labels()).some((label) =>
+        label.includes("Jamie Example · Birthday"),
+      ),
+    );
+    assert.ok((await labels()).some((label) => label.includes("Christmas")));
+    await page.getByLabel("Person or group").selectOption("");
+    assert.ok(!(await labels()).some((label) => label.includes("Birthday")));
     await page.getByLabel("Person or group").selectOption(initial.people[0].id);
     await btn("Start / resume");
     const cardHeading = () => page.locator("#sortCardHeading").innerText();
