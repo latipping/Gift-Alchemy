@@ -52,6 +52,8 @@ function go(p) {
   page = p;
   render();
   window.scrollTo(0, 0);
+  if (p === "Settings" && !modelLoadState && sessionStorage.getItem("gaKey"))
+    loadModels();
 }
 function personName(id) {
   return S.people.find((p) => p.id === id)?.name || "Unknown";
@@ -659,15 +661,7 @@ function backup() {
 function settings() {
   return (
     `<h2>Settings</h2>` +
-    panel(
-      `<h3>AI provider</h3><label>Provider</label><select onchange="S.settings.provider=this.value;S.settings.model=this.value==='gemini'?'gemini-2.5-flash':'gpt-4o-mini';sessionStorage.removeItem('gaKey');save();render()">${opts(
-        [
-          ["openai", "OpenAI"],
-          ["gemini", "Gemini"],
-        ],
-        S.settings.provider,
-      )}</select>${field("Model", "model", S.settings.model)}<label>API key (this browser session only)</label><input type="password" id="key" autocomplete="off" placeholder="Enter API key"><p class="muted">AI sends selected profile information to the chosen provider. Browser API calls may be blocked by provider or browser restrictions. Do not use shared or production keys.</p>${btn("Save AI settings", "storeAISettings()") + " " + btn("Clear API key", "sessionStorage.removeItem('gaKey');$('key').value='';alert('API key cleared')", "secondary")}`,
-    ) +
+    panel(aiSettingsPanel()) +
     panel(
       `<h3>Data & backups</h3>${btn("Export backup", "backup()")} ${storageError ? btn("Download original data", "exportOriginal()", "secondary") : ""} ${btn("Clear local data", "clearLocalData()", "danger")} ${btn("Export CSV", "exportCsv()", "secondary")}<label>Restore backup</label><input type="file" accept=".json" onchange="restore(this.files[0]);this.value=''"><p class="muted">Last backup: ${esc(S.settings.lastBackup || "Never")}. Data is stored in this browser. Clearing website data can delete it.</p>`,
     ) +

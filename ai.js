@@ -122,11 +122,173 @@ function copyPrompt(extra = "") {
   );
 }
 
+let modelOptions = [];
+let modelLoadState = "";
+let modelListRequest = 0;
+
+function aiSettingsPanel() {
+  const hasKey = Boolean(sessionStorage.getItem("gaKey"));
+  const status = hasKey ? modelLoadState : "";
+  const choices = hasKey ? [...modelOptions] : [];
+  const current = S.settings.model;
+  if (choices.length && current && !choices.some(([id]) => id === current)) {
+    choices.unshift([current, current + " (current model, not listed)"]);
+  }
+  return `<h3>AI provider</h3><label for="provider">Provider</label>
+    <select id="provider" onchange="selectAIProvider(this.value)">${opts(
+      [
+        ["openai", "OpenAI"],
+        ["gemini", "Gemini"],
+      ],
+      S.settings.provider,
+    )}</select>
+    <label for="key">API key (this browser session only)</label>
+    <input type="password" id="key" autocomplete="off" placeholder="${hasKey ? "Key saved for this session" : "Enter API key"}">
+    ${
+      choices.length
+        ? `<label for="model">Model</label><select id="model" onchange="saveModelChoice(this.value)">${opts(choices, current)}</select>`
+        : status === "Loading models…"
+          ? ""
+          : field("Model (manual)", "model", current)
+    }
+    <p role="status">${esc(status)}</p>
+    <p class="muted">AI sends selected profile information to the chosen provider. Browser API calls may be blocked by provider or browser restrictions. Use a personal API key.</p>
+    <div class="row">${btn("Save AI settings", "storeAISettings()")}
+    ${hasKey ? btn("Clear API key", "clearAIKey();render()", "secondary") : ""}</div>`;
+}
+
+function selectAIProvider(provider) {
+  S.settings.provider = provider;
+  S.settings.model = provider === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini";
+  clearAIKey();
+  save();
+  render();
+}
+
+function clearAIKey() {
+  sessionStorage.removeItem("gaKey");
+  modelOptions = [];
+  modelLoadState = "";
+  modelListRequest++;
+}
+
+function saveModelChoice(model) {
+  S.settings.model = model;
+  save();
+}
+
 function storeAISettings() {
-  S.settings.model = val("model").trim();
-  if (val("key")) sessionStorage.setItem("gaKey", val("key"));
-  $("key").value = "";
-  if (save()) alert("Settings saved");
+  const model = val("model").trim();
+  if (model) S.settings.model = model;
+  const key = val("key").trim();
+  if (key) sessionStorage.setItem("gaKey", key);
+  if (!save()) return;
+  if (sessionStorage.getItem("gaKey")) loadModels();
+  else render();
+}
+
+async function getProviderModels(provider, key, signal) {
+  const gemini = provider === "gemini";
+  const url = new URL(
+    gemini
+      ? "https://generativelanguage.googleapis.com/v1beta/models"
+      : "https://api.openai.com/v1/models",
+  );
+  const headers = gemini
+    ? { "x-goog-api-key": key }
+    : { Authorization: "Bearer " + key };
+  const models = new Map();
+  const seenTokens = new Set();
+  let token;
+  do {
+    if (token) url.searchParams.set("pageToken", token);
+    const response = await fetch(url, {
+      headers,
+      signal,
+      cache: "no-store",
+      redirect: "error",
+    });
+    if ([401, 403].includes(response.status))
+      throw new Error("Check the API key and its model access.");
+    if (response.status === 429)
+      throw new Error("The provider rate limit was reached. Try again later.");
+    if (!response.ok)
+      throw new Error("The provider returned HTTP " + response.status + ".");
+    const data = await response.json();
+    const entries = gemini ? data.models : data.data;
+    if (!Array.isArray(entries))
+      throw new Error("The provider returned an invalid model list.");
+    for (const entry of entries) {
+      if (gemini) {
+        if (
+          typeof entry?.name !== "string" ||
+          !entry.name.startsWith("models/") ||
+          !Array.isArray(entry.supportedGenerationMethods) ||
+          !entry.supportedGenerationMethods.includes("generateContent")
+        )
+          continue;
+        models.set(
+          entry.name.slice("models/".length),
+          (typeof entry.displayName === "string" && entry.displayName) ||
+            entry.name.slice("models/".length),
+        );
+      } else {
+        const id = entry?.id;
+        // The OpenAI list does not include endpoint capability metadata.
+        if (
+          typeof id === "string" &&
+          /^(?:gpt-[345]|o[134](?:-|$))/i.test(id) &&
+          !/audio|realtime|transcri|tts|search|codex|pro(?:-|$)|image|deep-research/i.test(
+            id,
+          )
+        )
+          models.set(id, id);
+      }
+    }
+    token =
+      gemini && typeof data.nextPageToken === "string"
+        ? data.nextPageToken
+        : "";
+    if (token && seenTokens.has(token))
+      throw new Error("The provider returned a repeated model page.");
+    seenTokens.add(token);
+  } while (token);
+  return [...models].sort((a, b) => a[1].localeCompare(b[1], "en-GB"));
+}
+
+async function loadModels() {
+  const request = ++modelListRequest;
+  const provider = S.settings.provider;
+  const key = sessionStorage.getItem("gaKey");
+  if (!key) return;
+  modelOptions = [];
+  modelLoadState = "Loading models…";
+  if (page === "Settings") render();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const models = await getProviderModels(provider, key, controller.signal);
+    if (request !== modelListRequest || key !== sessionStorage.getItem("gaKey"))
+      return;
+    modelOptions = models;
+    modelLoadState = models.length
+      ? "Choose an available model."
+      : "No compatible models were listed. Enter a model manually.";
+  } catch (error) {
+    if (request !== modelListRequest || key !== sessionStorage.getItem("gaKey"))
+      return;
+    const message =
+      error.name === "AbortError"
+        ? "The request timed out."
+        : error instanceof TypeError
+          ? "Could not connect to the provider."
+          : error.message;
+    modelLoadState =
+      "Could not load models. " + message + " You can enter a model manually.";
+  } finally {
+    clearTimeout(timer);
+    if (request === modelListRequest && page === "Settings") render();
+  }
 }
 
 async function generate(extra = "") {

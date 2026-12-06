@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v4", "shell-browser-test-update"),
+          body.toString().replace("shell-v5", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -374,8 +374,28 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.emulateMedia({ media: "screen" });
 
     await btn("Settings");
+    await page.route("https://api.openai.com/v1/models", async (route) => {
+      assert.equal(
+        route.request().headers().authorization,
+        "Bearer synthetic-credential",
+      );
+      await route.fulfill({
+        json: {
+          data: [
+            { id: "gpt-4o-mini" },
+            { id: "gpt-4.1-mini" },
+            { id: "gpt-4o-realtime-preview" },
+          ],
+        },
+      });
+    });
     await fill("key", "synthetic-credential");
     await btn("Save AI settings");
+    await page.locator("#model option").first().waitFor({ state: "attached" });
+    assert.equal(await page.locator("#model option").count(), 2);
+    await page.locator("#model").selectOption("gpt-4.1-mini");
+    assert.equal((await snapshot()).settings.model, "gpt-4.1-mini");
+
     await nav("Discover");
     await page.getByText("AI inspiration", { exact: true }).click();
     await page.route("https://api.openai.com/**", (route) =>
@@ -413,8 +433,67 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByText(/Provider limit reached/).waitFor();
     await btn("Settings");
     await page.locator("select").first().selectOption("gemini");
+    await page.route(
+      "https://generativelanguage.googleapis.com/v1beta/models**",
+      async (route) => {
+        assert.equal(
+          route.request().headers()["x-goog-api-key"],
+          "synthetic-credential",
+        );
+        const query = new URL(route.request().url()).searchParams;
+        assert.equal(query.has("key"), false);
+        if (query.has("pageToken")) {
+          await route.fulfill({
+            json: {
+              models: [
+                {
+                  name: "models/gemini-2.5-pro",
+                  displayName: "Gemini Pro",
+                  supportedGenerationMethods: ["generateContent"],
+                },
+              ],
+            },
+          });
+        } else {
+          await route.fulfill({
+            json: {
+              models: [
+                {
+                  name: "models/embedding",
+                  supportedGenerationMethods: ["embedContent"],
+                },
+              ],
+              nextPageToken: "second-page",
+            },
+          });
+        }
+      },
+    );
     await fill("key", "synthetic-credential");
     await btn("Save AI settings");
+    await page
+      .locator("#model option[value='gemini-2.5-pro']")
+      .waitFor({ state: "attached" });
+    assert.equal(
+      await page.locator("#model option[value='embedding']").count(),
+      0,
+    );
+    await page.locator("#model").selectOption("gemini-2.5-pro");
+    assert.equal((await snapshot()).settings.model, "gemini-2.5-pro");
+    await page.unroute(
+      "https://generativelanguage.googleapis.com/v1beta/models**",
+    );
+    await page.route(
+      "https://generativelanguage.googleapis.com/v1beta/models",
+      (route) => route.fulfill({ status: 401, json: {} }),
+    );
+    await btn("Save AI settings");
+    await page.getByText(/Could not load models.*Check the API key/).waitFor();
+    assert.equal(
+      await page.locator("input#model").inputValue(),
+      "gemini-2.5-pro",
+    );
+
     await nav("Discover");
     await page.route("https://generativelanguage.googleapis.com/**", (route) =>
       route.fulfill({
