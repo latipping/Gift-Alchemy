@@ -64,7 +64,7 @@ function eventRecipients(row) {
     const record = records.find((item) => item.id === row.recordId);
     for (const id of record?.recipients ?? []) ids.add(id);
   }
-  return S.people.filter((profile) => ids.has(profile.id));
+  return alphabetical(S.people).filter((profile) => ids.has(profile.id));
 }
 
 function eventRecipientButtons(row, backPage) {

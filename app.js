@@ -54,11 +54,20 @@ function go(p) {
   window.scrollTo(0, 0);
   if (p === "Settings" && !modelLoadState && savedAIKey()) loadModels();
 }
+const nameOrder = new Intl.Collator("en-GB", {
+  sensitivity: "base",
+  numeric: true,
+});
+
+function alphabetical(people) {
+  return [...people].sort((a, b) => nameOrder.compare(a.name, b.name));
+}
+
 function personName(id) {
   return S.people.find((p) => p.id === id)?.name || "Unknown";
 }
 function recipients(ids) {
-  return (ids || []).map(personName).join(" & ");
+  return (ids || []).map(personName).sort(nameOrder.compare).join(" & ");
 }
 function money(x) {
   return "£" + Number(x || 0).toFixed(2);
@@ -103,7 +112,7 @@ function modal(title, html, fn, action = "Save", afterSave = render) {
 }
 function checks(ids = []) {
   return (
-    S.people
+    alphabetical(S.people)
       .map(
         (p) =>
           `<label class="inline-check recipient-check"><input type="checkbox" name="recipient" value="${esc(p.id)}" ${ids.includes(p.id) ? "checked" : ""}> ${esc(p.name)}</label>`,
@@ -292,14 +301,14 @@ function home() {
 function people() {
   return (
     `<h2>People & groups</h2><div class="row">${btn("+ Person", "editPerson()")}${btn("+ Group", "editGroup()", "secondary")}${btn("Deck progress", "go('Deck progress')", "secondary")}</div>` +
-    S.people
+    alphabetical(S.people)
       .map((p) =>
         panel(
           `<h3>${esc(p.name)}</h3><small>${esc(p.relationship || "")} ${esc(displayProfileDate(p.birthday))}</small><p>${esc(p.notes || "")}</p><div class="row">${btn("Edit", `editPerson('${p.id}')`, "secondary")}${btn("Discover", `chooseDiscovery('person','${p.id}')`)}${btn("Profile", `showProfile('${p.id}')`, "secondary")}</div>`,
         ),
       )
       .join("") +
-    S.groups
+    alphabetical(S.groups)
       .map((g) =>
         panel(
           `<h3>${esc(g.name)}</h3>${esc(recipients(g.members))}<div class="row">${btn("Edit", `editGroup('${g.id}')`, "secondary")}${btn("Discover", `chooseDiscovery('person','${g.id}')`)}</div>`,
@@ -522,7 +531,7 @@ function profileDeckProgress(profile) {
 }
 
 function deckProgressPage() {
-  const people = S.people.map((profile) => ({
+  const people = alphabetical(S.people).map((profile) => ({
     profile,
     decks: S.decks
       .map((deck) => deckProgress(deck, profile))
@@ -639,7 +648,7 @@ function presentsPage() {
       S.people.length
         ? `<div class="form-field"><label for="giftRecipientFilter">Recipient</label>
       <select id="giftRecipientFilter" onchange="giftRecipientFilter=this.value;render()">
-        ${opts([["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], giftRecipientFilter)}</select></div>`
+        ${opts([["", "Everyone"], ...alphabetical(S.people).map((p) => [p.id, p.name])], giftRecipientFilter)}</select></div>`
         : ""
     }
     ${
@@ -985,7 +994,7 @@ function occasionPlan() {
 
 function occasionRecipientsPanel(plan, gifts) {
   const checked = new Set(plan.recipients ?? []);
-  const people = S.people.filter(
+  const people = alphabetical(S.people).filter(
     (person) =>
       checked.has(person.id) ||
       gifts.some((gift) => gift.recipients.includes(person.id)),
@@ -1121,7 +1130,7 @@ function editCard(did, cid) {
     "Card",
     field("Text", "text", c.text) +
       field("Alternative (optional)", "alt", c.alt) +
-      `<label>Available to</label>${select("owner", [["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], c.owner || "")}<label>Parent card (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
+      `<label>Available to</label>${select("owner", [["", "Everyone"], ...alphabetical(S.people).map((p) => [p.id, p.name])], c.owner || "")}<label>Parent card (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
       (cid ? btn("Delete", `removeCard('${did}','${cid}')`, "danger") : ""),
     () => {
       if (!val("text").trim()) return false;

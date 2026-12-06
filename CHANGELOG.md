@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sorts people alphabetically by displayed name in lists, pickers and occasion checklists.
 - Aligns button sizes and gaps across screens, and gives occasion recipients, gift actions and status sections clearer separation.
 - Adds yearly present reminders for Christmas, birthdays and anniversaries, with a separate gift record for each year.
 - Turns upcoming Christmas, birthdays and anniversaries into occasion plans automatically. Each plan has a recipient checklist and shows who still needs a gift.

@@ -146,7 +146,7 @@ function printSelected(id) {
 }
 
 function printDecks(id, selectedCards) {
-  const targets = [...S.people, ...S.groups];
+  const targets = alphabetical([...S.people, ...S.groups]);
   modal(
     "Print discovery cards",
     field("Card width (mm)", "printWidth", 62, "number") +

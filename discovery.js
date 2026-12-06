@@ -633,7 +633,7 @@ function discover() {
     <label>Person or group <select onchange="chooseDiscovery('person',this.value)">${opts(
       [
         ["", "Anyone"],
-        ...[...S.people, ...S.groups].map((profile) => [
+        ...alphabetical([...S.people, ...S.groups]).map((profile) => [
           profile.id,
           profile.name,
         ]),
