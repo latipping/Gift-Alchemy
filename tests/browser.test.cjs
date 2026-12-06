@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v2", "shell-browser-test-update"),
+          body.toString().replace("shell-v10", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -76,12 +76,18 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.deepEqual(
       await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
-      [134, 20, 110, 69, 27, 23],
+      [134, 20, 110, 69, 27],
     );
     await page.evaluate(() => {
       const legacy = emptyState();
       delete legacy.schemaVersion;
       delete legacy.discovery;
+      legacy.decks.push({
+        id: "d5",
+        name: "Wrapping ideas",
+        color: "#f5e8b6",
+        cards: [{ id: "legacy-wrap", text: "Custom wrapping card", alt: "" }],
+      });
       for (const card of legacy.decks[0].cards) delete card.parent;
       legacy.people.push({
         id: "legacy-person",
@@ -100,6 +106,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       [2, "yes", "d0c0"],
     );
     assert.equal((await snapshot()).schemaVersion, undefined);
+    assert.deepEqual(
+      await page.evaluate(() => [
+        S.decks.some((deck) => deck.id === "d5"),
+        S.retiredWrappingDeck.cards[0].text,
+      ]),
+      [false, "Custom wrapping card"],
+    );
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");
@@ -147,13 +160,77 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
       "2027-07-12",
     );
+    await page.clock.setFixedTime(new Date(2027, 11, 1, 12));
+    await nav("Presents");
+    await btn("+ Add");
+    await page.locator("#occ").selectOption("christmas:2027");
+    await modalBtn("Cancel");
+    assert.equal((await snapshot()).occasions.length, 0);
+    await nav("Discover");
+    await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption("christmas:2027");
+    const christmas = (await snapshot()).occasions[0].id;
+    assert.equal(
+      await page
+        .locator("#main")
+        .getByLabel("Occasion", { exact: true })
+        .inputValue(),
+      christmas,
+    );
+    assert.equal((await snapshot()).occasions[0].date, "2027-12-25");
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption("");
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption(christmas);
+    assert.equal((await snapshot()).occasions.length, 1);
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption("");
     await nav("Home");
-    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
-    await btn("+ Occasion");
-    await fill("name", "Example occasion");
-    await fill("date", "2027-08-01");
+    await page.getByRole("button", { name: /Occasions/ }).click();
+    await btn("Open plan");
+    await page.getByRole("heading", { name: "Christmas 2027" }).waitFor();
+    await btn("Edit occasion");
     await fill("budget", "100");
     await modalBtn("Save");
+    await btn("+ Present");
+    assert.equal(await page.locator("#occ").inputValue(), christmas);
+    await fill("name", "Example Christmas present");
+    await page.locator("#status").selectOption("Decided");
+    await modalBtn("Save");
+    await page.getByRole("heading", { name: "Decided · 1" }).waitFor();
+    await btn("Next stage");
+    await page.getByRole("heading", { name: "Ordered / making · 1" }).waitFor();
+    await btn("Edit");
+    await page.locator("#status").selectOption("Shortlisted");
+    await modalBtn("Save");
+    await page.getByRole("heading", { name: "Shortlisted · 1" }).waitFor();
+    await btn("Edit");
+    await modalBtn("Delete");
+    await btn("All occasions");
+    await btn("+ Occasion");
+    await fill("name", "Alex’s 2027 birthday");
+    await fill("date", "2027-02-28");
+    await page.locator("[name=recipient]").first().check();
+    await modalBtn("Save");
+    await btn("+ Present");
+    assert.equal(
+      await page.locator("[name=recipient]").first().isChecked(),
+      true,
+    );
+    assert.equal(
+      await page.locator("[name=recipient]").last().isChecked(),
+      false,
+    );
+    await modalBtn("Cancel");
     await nav("Discover");
     await page.getByLabel("Person or group").selectOption(initial.people[0].id);
     await btn("Start / resume");
@@ -175,6 +252,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.mouse.move(box.x + 120, box.y + 80);
     await page.mouse.up();
     assert.equal(Object.values((await snapshot()).people[0].ratings)[0], "yes");
+    await page.locator("#swipeFeedback.swipe-yes").getByText("✓ Yes").waitFor();
+    await page.getByText("✓ Yes", { exact: true }).waitFor({ state: "hidden" });
+    const nextBox = await page.locator("#swipe").boundingBox();
+    await page.mouse.move(nextBox.x + 130, nextBox.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(nextBox.x + 30, nextBox.y + 80);
+    await page.mouse.up();
+    await page.locator("#swipeFeedback.swipe-no").getByText("✕ No").waitFor();
+    assert.deepEqual(Object.values((await snapshot()).people[0].ratings), [
+      "yes",
+      "no",
+    ]);
+    await btn("Undo last choice");
+    assert.equal(await page.getByText("✕ No", { exact: true }).count(), 0);
+
     const second = await cardHeading();
     await page.close();
     page = await context.newPage();
@@ -186,6 +278,54 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Start / resume");
     assert.equal(await cardHeading(), first);
     assert.equal(Object.keys((await snapshot()).people[1].ratings).length, 0);
+    const sortMode = page.locator("#sortPanel select").nth(1);
+    await sortMode.selectOption("smart");
+    await btn("Start / resume");
+    assert.equal(await cardHeading(), first);
+    await btn("Yes");
+    assert.equal(await page.evaluate(() => currentCard().parent), "d0c0");
+    await btn("Undo last choice");
+    assert.equal(await cardHeading(), first);
+    await btn("No");
+    assert.equal(await page.evaluate(() => currentCard().parent ?? null), null);
+    assert.equal(
+      await page.evaluate(() => sortingSession().ids.includes("d0c86")),
+      true,
+    );
+    const counts = await page.evaluate(() => {
+      const originalDeck = deck;
+      const originalMode = mode;
+      const result = S.decks.map((d) => {
+        deck = d.id;
+        return ["quick", "smart", "full"].map((value) => {
+          mode = value;
+          return eligibleCards().length;
+        });
+      });
+      deck = originalDeck;
+      mode = originalMode;
+      return result;
+    });
+    assert.ok(
+      counts.every(
+        ([quick, intelligent, full]) =>
+          quick <= intelligent && intelligent === full,
+      ),
+    );
+    assert.deepEqual(counts[2], [110, 110, 110]);
+    await page.locator("#sortPanel select").first().selectOption("d2");
+    await btn("Start / resume");
+    const firstShopCard = await cardHeading();
+    await btn("Maybe");
+    await sortMode.selectOption("quick");
+    await btn("Start / resume");
+    assert.notEqual(await cardHeading(), firstShopCard);
+    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await sortMode.selectOption("smart");
+    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await btn("Review choices");
+    await page.getByText("1 of 110 · Shop-bought gifts").waitFor();
+    await sortMode.selectOption("quick");
     await page.locator("#sortPanel select").first().selectOption("d1");
     await btn("Start / resume");
     assert.equal(await page.locator(".choice").count(), 2);
@@ -205,6 +345,44 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.locator("#occ").selectOption((await snapshot()).occasions[0].id);
     await modalBtn("Save");
     assert.equal((await snapshot()).gifts[0].recipients.length, 2);
+    await nav("Presents");
+    await btn("+ Add");
+    await fill("name", "Already given test gift");
+    await page.locator("[name=recipient]").last().uncheck();
+    await page.locator("[name=recipient]").first().check();
+    await page.locator("#status").selectOption("Given");
+    await modalBtn("Save");
+    await nav("Home");
+    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
+    await page
+      .getByRole("button", { name: /25\/12\/2027.*Christmas 2027/ })
+      .click();
+    await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+    await btn("Jamie Example");
+    await page
+      .getByRole("heading", { name: "Gifts for Jamie Example" })
+      .waitFor();
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    assert.equal(
+      await page
+        .getByRole("heading", { name: "Already given test gift" })
+        .count(),
+      0,
+    );
+    await btn("Back to event");
+    await btn("Alex Example");
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    const givenGift = page
+      .locator(".panel")
+      .filter({ hasText: "Already given test gift" });
+    assert.match(await givenGift.innerText(), /Given/);
+    await givenGift.getByRole("button", { name: "Edit", exact: true }).click();
+    await modalBtn("Delete");
+    await btn("Back to event");
+    await btn("Back to Calendar");
+    await page.getByRole("button", { name: /Alex Example · Birthday/ }).click();
+    await btn("Alex Example");
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     await nav("Home");
     await page.getByRole("button", { name: /Spending/ }).click();
     assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
@@ -217,6 +395,43 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal((await snapshot()).greetings[0].status, "Written");
     await btn("Settings");
     await btn("Manage decks");
+    await btn("Restore defaults");
+    assert.equal(
+      await page.getByRole("heading", { name: "Wrapping ideas" }).count(),
+      0,
+    );
+    for (const width of [320, 375, 430, 850]) {
+      await page.setViewportSize({ width, height: 812 });
+      const layout = await page
+        .locator(".deck-panel")
+        .first()
+        .evaluate((panel) => {
+          const heading = panel.querySelector("h3").getBoundingClientRect();
+          const count = panel
+            .querySelector(".deck-count")
+            .getBoundingClientRect();
+          const buttons = [
+            ...panel.querySelectorAll(".deck-actions button"),
+          ].map((button) => button.getBoundingClientRect());
+          return {
+            countWidth: count.width,
+            headingFits: heading.right <= count.left,
+            buttonsAlign: buttons.every(
+              (button) => button.top === buttons[0].top && button.height >= 44,
+            ),
+            fitsViewport: document.documentElement.scrollWidth <= innerWidth,
+          };
+        });
+      assert.ok(
+        layout.countWidth < 80 &&
+          layout.headingFits &&
+          layout.buttonsAlign &&
+          layout.fitsViewport,
+        JSON.stringify({ width, ...layout }),
+      );
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+
     await btn("+ Deck");
     await fill("name", "Synthetic pairs");
     await page.locator("#kind").selectOption("pair");
@@ -256,8 +471,28 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.emulateMedia({ media: "screen" });
 
     await btn("Settings");
+    await page.route("https://api.openai.com/v1/models", async (route) => {
+      assert.equal(
+        route.request().headers().authorization,
+        "Bearer synthetic-credential",
+      );
+      await route.fulfill({
+        json: {
+          data: [
+            { id: "gpt-4o-mini" },
+            { id: "gpt-4.1-mini" },
+            { id: "gpt-4o-realtime-preview" },
+          ],
+        },
+      });
+    });
     await fill("key", "synthetic-credential");
     await btn("Save AI settings");
+    await page.locator("#model option").first().waitFor({ state: "attached" });
+    assert.equal(await page.locator("#model option").count(), 2);
+    await page.locator("#model").selectOption("gpt-4.1-mini");
+    assert.equal((await snapshot()).settings.model, "gpt-4.1-mini");
+
     await nav("Discover");
     await page.getByText("AI inspiration", { exact: true }).click();
     await page.route("https://api.openai.com/**", (route) =>
@@ -295,8 +530,67 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByText(/Provider limit reached/).waitFor();
     await btn("Settings");
     await page.locator("select").first().selectOption("gemini");
-    await fill("key", "synthetic-credential");
+    await page.route(
+      "https://generativelanguage.googleapis.com/v1beta/models**",
+      async (route) => {
+        assert.equal(
+          route.request().headers()["x-goog-api-key"],
+          "synthetic-credential-gemini",
+        );
+        const query = new URL(route.request().url()).searchParams;
+        assert.equal(query.has("key"), false);
+        if (query.has("pageToken")) {
+          await route.fulfill({
+            json: {
+              models: [
+                {
+                  name: "models/gemini-2.5-pro",
+                  displayName: "Gemini Pro",
+                  supportedGenerationMethods: ["generateContent"],
+                },
+              ],
+            },
+          });
+        } else {
+          await route.fulfill({
+            json: {
+              models: [
+                {
+                  name: "models/embedding",
+                  supportedGenerationMethods: ["embedContent"],
+                },
+              ],
+              nextPageToken: "second-page",
+            },
+          });
+        }
+      },
+    );
+    await fill("key", "synthetic-credential-gemini");
     await btn("Save AI settings");
+    await page
+      .locator("#model option[value='gemini-2.5-pro']")
+      .waitFor({ state: "attached" });
+    assert.equal(
+      await page.locator("#model option[value='embedding']").count(),
+      0,
+    );
+    await page.locator("#model").selectOption("gemini-2.5-pro");
+    assert.equal((await snapshot()).settings.model, "gemini-2.5-pro");
+    await page.unroute(
+      "https://generativelanguage.googleapis.com/v1beta/models**",
+    );
+    await page.route(
+      "https://generativelanguage.googleapis.com/v1beta/models",
+      (route) => route.fulfill({ status: 401, json: {} }),
+    );
+    await btn("Save AI settings");
+    await page.getByText(/Could not load models.*Check the API key/).waitFor();
+    assert.equal(
+      await page.locator("input#model").inputValue(),
+      "gemini-2.5-pro",
+    );
+
     await nav("Discover");
     await page.route("https://generativelanguage.googleapis.com/**", (route) =>
       route.fulfill({
@@ -329,6 +623,37 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     );
 
     await btn("Settings");
+    await page.close();
+    page = await context.newPage();
+    watch();
+    await page.route("https://api.openai.com/v1/models", (route) =>
+      route.fulfill({ json: { data: [{ id: "gpt-4o-mini" }] } }),
+    );
+    await page.route(
+      "https://generativelanguage.googleapis.com/v1beta/models",
+      (route) => route.fulfill({ json: { models: [] } }),
+    );
+    await page.goto(url);
+    await btn("Settings");
+    assert.equal(
+      await page.locator("#key").getAttribute("placeholder"),
+      "Key saved on this device",
+    );
+    assert.equal(await page.locator("#key").inputValue(), "");
+    assert.deepEqual(
+      await page.evaluate(() => [savedAIKey("openai"), savedAIKey("gemini")]),
+      ["synthetic-credential", "synthetic-credential-gemini"],
+    );
+    await page.getByLabel("Provider").selectOption("openai");
+    assert.equal(
+      await page.locator("#key").getAttribute("placeholder"),
+      "Key saved on this device",
+    );
+    await btn("Clear API key");
+    assert.deepEqual(
+      await page.evaluate(() => [savedAIKey("openai"), savedAIKey("gemini")]),
+      ["", "synthetic-credential-gemini"],
+    );
     const backupEvent = page.waitForEvent("download");
     await btn("Export backup");
     const backupFile = await (await backupEvent).path();
@@ -346,6 +671,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       /Joint example gift.*42/,
     );
     await btn("Clear local data");
+    assert.deepEqual(
+      await page.evaluate(() => [savedAIKey("openai"), savedAIKey("gemini")]),
+      ["", ""],
+    );
+
     await page.locator("input[type=file]").setInputFiles(backupFile);
     await page.waitForFunction(
       () => S.gifts.length === 1 && S.discovery.saved.length === 1,

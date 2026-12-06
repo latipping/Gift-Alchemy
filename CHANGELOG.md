@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Shows a brief green Yes or red No confirmation after a successful card swipe.
+- Removes the built-in Wrapping ideas deck from browsing, sorting, combinations and printing. Older copies are retained in backups for recovery.
+- Remembers separate OpenAI and Gemini API keys on this device across app restarts and keeps them out of backups.
+- Compacts deck cards and count badges, keeps deck actions aligned at phone widths, and aligns the bottom navigation labels.
+- Makes the next Christmas selectable in occasion dropdowns and creates a dated plan when first used.
+- Loads a model dropdown in AI Settings after saving an OpenAI or Gemini API key, with manual entry if listing fails.
+- Links calendar events and occasion plans to their people, then to each person’s gifts across all statuses.
+- Adds a dedicated Occasions page and dated plans with optional recipients. Add presents directly to a plan and view them grouped by status.
+- Makes Intelligent sorting update as you answer and keeps every applicable card available. Shows applicable and unanswered counts separately and skips prior answers when changing modes.
+
 ## 1.1.0
 
 - Imports the supplied prototype and retains all 383 default cards. Adds an interest hierarchy and preserves original card identifiers.
