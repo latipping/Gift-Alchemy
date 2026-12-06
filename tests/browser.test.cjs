@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v13", "shell-browser-test-update"),
+          body.toString().replace("shell-v14", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -467,6 +467,40 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Either / both");
     await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
     await btn("Shuffle all");
+    await page
+      .getByRole("link", { name: "Jump to creative combinations" })
+      .click();
+    for (const [width, columns] of [
+      [320, 2],
+      [375, 2],
+      [800, 3],
+    ]) {
+      await page.setViewportSize({ width, height: 812 });
+      const layout = await page
+        .locator(".combination-grid")
+        .evaluate((grid) => ({
+          columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+          cards: grid.childElementCount,
+          controlsFit: Array.from(grid.querySelectorAll("button")).every(
+            (button) =>
+              button.getBoundingClientRect().height >= 44 &&
+              button.scrollWidth <= button.clientWidth,
+          ),
+          pageFits: document.documentElement.scrollWidth <= innerWidth,
+        }));
+      assert.deepEqual(layout, {
+        columns,
+        cards: 5,
+        controlsFit: true,
+        pageFits: true,
+      });
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page
+      .getByRole("button", { name: /^Choose Interests and hobbies:/ })
+      .click();
+    await page.locator("#combinationCard").waitFor();
+    await modalBtn("Cancel");
     await btn("Lock");
     const combo = () => page.evaluate(() => structuredClone(studio().cards));
     const drawn = await combo();

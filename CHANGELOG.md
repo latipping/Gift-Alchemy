@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shows creative combinations in a compact grid with two cards per row on phones and three on wider screens.
 - Adds deck progress to each profile and a People dashboard with Quick and whole-deck completion totals.
 - Adds a parent-card hierarchy to every built-in deck so Quick has a shorter first pass and Intelligent follows related branches.
 - Replaces the profile’s sorting log with a person overview. Selected interests and preference sides appear first, with optional sections for tentative interests, exclusions and gifts.

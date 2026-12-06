@@ -578,7 +578,30 @@ function brainstormPanel() {
   const saved = S.discovery.saved
     .map((entry, index) => ({ ...entry, index }))
     .filter((entry) => entry.person === person && entry.occasion === occasion);
-  return panel(`<h3>Creative combinations</h3>
+  return `<section class="panel combination-panel" id="creativeCombinations"><h3>Creative combinations</h3>
+    <div class="row">${btn("Shuffle all", "shuffle()")}${btn("Save combination", "saveCombination()", "secondary")}</div>
+    <div class="combination-grid">${S.decks
+      .map(
+        (
+          d,
+        ) => `<article class="combination-card" style="--combination-colour:${d.color}">
+        <label class="inline-check combination-deck"><input type="checkbox"
+          ${state.enabled[d.id] !== false ? "checked" : ""}
+          onchange="configureStudio('enabled',this.checked,'${d.id}')"> ${esc(d.name)}</label>
+        ${
+          state.enabled[d.id] === false
+            ? ""
+            : `
+          <button class="combination-choice" aria-label="${esc("Choose " + d.name + ": " + (cards[d.id]?.text ?? "No card drawn"))}"
+            onclick="pickCard('${d.id}')">${esc(cards[d.id]?.text ?? "Choose a card")}</button>
+          <div class="combination-actions">
+            ${btn(state.locks[d.id] ? "Unlock" : "Lock", `configureStudio('locks',${!state.locks[d.id]},'${d.id}')`, "secondary")}
+            ${btn("Shuffle", `shuffle('${d.id}')`, "secondary")}
+          </div>`
+        }
+      </article>`,
+      )
+      .join("")}</div>
     ${
       target()?.members
         ? `<label>Group approach <select onchange="configureStudio('approach',this.value)">${opts(
@@ -593,25 +616,8 @@ function brainstormPanel() {
         : ""
     }
     <label class="inline-check"><input type="checkbox" ${state.explore ? "checked" : ""} onchange="configureStudio('explore',this.checked)"> Explore outside their usual preferences</label>
-    <div class="row">${btn("Shuffle all", "shuffle()")}${btn("Save combination", "saveCombination()", "secondary")}</div>
-    <div class="combination-grid">${S.decks
-      .map(
-        (d) => `<div class="tile" style="background:${d.color}">
-      <label class="inline-check"><input type="checkbox" ${state.enabled[d.id] !== false ? "checked" : ""} onchange="configureStudio('enabled',this.checked,'${d.id}')"> ${esc(d.name)}</label>
-      ${
-        state.enabled[d.id] === false
-          ? ""
-          : `<p>${esc(cards[d.id]?.text ?? "No card drawn")}</p><div class="row">
-        ${btn(state.locks[d.id] ? "Unlock" : "Lock", `configureStudio('locks',${!state.locks[d.id]},'${d.id}')`, "secondary")}
-        ${btn("Shuffle", `shuffle('${d.id}')`, "secondary")}
-        ${btn("Choose", `pickCard('${d.id}')`, "secondary")}
-      </div>`
-      }
-    </div>`,
-      )
-      .join("")}</div>
     ${saved.map((entry) => `<p>${esc(entry.name)} ${btn("Load", `loadCombination(${entry.index})`, "secondary")}</p>`).join("")}
-    ${btn("Save my idea", "editRecord(false,null,manualIdea())")}`);
+    ${btn("Save my idea", "editRecord(false,null,manualIdea())")}</section>`;
 }
 
 function manualIdea() {
@@ -636,6 +642,7 @@ function discover() {
     )}</select></label>
     <label>Occasion <select aria-label="Occasion" onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
     </div>
+    <p class="discover-jump"><a href="#creativeCombinations">Jump to creative combinations</a></p>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}
     ${brainstormPanel()}${aiPanel()}`;
 }
