@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v6", "shell-browser-test-update"),
+          body.toString().replace("shell-v7", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -367,6 +367,38 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal((await snapshot()).greetings[0].status, "Written");
     await btn("Settings");
     await btn("Manage decks");
+    for (const width of [320, 375, 430, 850]) {
+      await page.setViewportSize({ width, height: 812 });
+      const layout = await page
+        .locator(".deck-panel")
+        .first()
+        .evaluate((panel) => {
+          const heading = panel.querySelector("h3").getBoundingClientRect();
+          const count = panel
+            .querySelector(".deck-count")
+            .getBoundingClientRect();
+          const buttons = [
+            ...panel.querySelectorAll(".deck-actions button"),
+          ].map((button) => button.getBoundingClientRect());
+          return {
+            countWidth: count.width,
+            headingFits: heading.right <= count.left,
+            buttonsAlign: buttons.every(
+              (button) => button.top === buttons[0].top && button.height >= 44,
+            ),
+            fitsViewport: document.documentElement.scrollWidth <= innerWidth,
+          };
+        });
+      assert.ok(
+        layout.countWidth < 80 &&
+          layout.headingFits &&
+          layout.buttonsAlign &&
+          layout.fitsViewport,
+        JSON.stringify({ width, ...layout }),
+      );
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+
     await btn("+ Deck");
     await fill("name", "Synthetic pairs");
     await page.locator("#kind").selectOption("pair");
