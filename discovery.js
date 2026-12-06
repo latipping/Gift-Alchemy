@@ -495,15 +495,6 @@ function shuffle(id) {
     let choices = availableChoices(d);
     if (!state.explore && choices.some((card) => card.weight > 0))
       choices = choices.filter((card) => card.weight > 0);
-    // Broad cards guide sorting. If a specific idea is available, use it in the mix.
-    if (["d2", "d3"].includes(d.id)) {
-      const branches = new Set(
-        d.cards.map((card) => card.parent).filter(Boolean),
-      );
-      if (choices.some((card) => !branches.has(card.id)))
-        choices = choices.filter((card) => !branches.has(card.id));
-    }
-
     if (choices.length > 1)
       choices = choices.filter((card) => card.id !== state.cards[d.id]?.id);
     const card = choices[Math.floor(Math.random() * choices.length)];

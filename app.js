@@ -484,8 +484,8 @@ function profilePage() {
   ${profileDeckProgress(profile)}
   ${
     originalAnswers
-      ? `<details class="panel"><summary>Original deck answers</summary>
-    <p>Saved before the decks were redesigned.</p>${originalAnswers}</details>`
+      ? `<details class="panel"><summary>Previous deck answers</summary>
+    <p>Saved while the redesigned decks were active.</p>${originalAnswers}</details>`
       : ""
   }
   ${tentative ? `<details class="panel"><summary>Possible interests</summary>${tentative}</details>` : ""}
