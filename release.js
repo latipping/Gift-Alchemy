@@ -1,0 +1,301 @@
+function parseProfileDate(value) {
+  const match = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(value.trim());
+  if (!match) return "";
+  const [, day, month, year] = match;
+  const mm = month.padStart(2, "0");
+  const dd = day.padStart(2, "0");
+  const test = new Date(`${year ?? "2000"}-${mm}-${dd}T00:00:00Z`);
+  if (
+    Number.isNaN(test.getTime()) ||
+    test.toISOString().slice(5, 10) !== mm + "-" + dd
+  )
+    return "";
+  return `${year ?? ""}-${mm}-${dd}`;
+}
+
+function validMonthDay(value) {
+  if (!value.trim() || parseProfileDate(value)) return true;
+  alert("Enter a valid date as DD/MM or DD/MM/YYYY.");
+  return false;
+}
+
+function displayProfileDate(value) {
+  const match = /^(\d{4})?-(\d{2})-(\d{2})$/.exec(value ?? "");
+  return match
+    ? [match[3], match[2], match[1]].filter(Boolean).join("/")
+    : (value ?? "");
+}
+
+function annualDate(value, year) {
+  const suffix = value.slice(-6);
+  const february = suffix === "-02-29" && new Date(year, 2, 0).getDate() !== 29;
+  return year + (february ? "-02-28" : suffix);
+}
+
+function exportProfile(id) {
+  const profile = S.people.find((item) => item.id === id);
+  download(
+    "gift-alchemy-profile.json",
+    JSON.stringify(profile, null, 2),
+    "application/json",
+  );
+}
+
+function deletePerson(id) {
+  if (
+    !confirm(
+      "Delete this profile and its discovery data? Existing presents and greeting cards will keep their records.",
+    )
+  )
+    return;
+  S.people = S.people.filter((profile) => profile.id !== id);
+  for (const group of S.groups)
+    group.members = group.members.filter((member) => member !== id);
+  for (const item of [...S.gifts, ...S.greetings])
+    item.recipients = item.recipients.filter((member) => member !== id);
+  for (const d of S.decks)
+    d.cards = d.cards.filter((card) => card.owner !== id);
+  for (const key of ["sessions", "combinations"]) {
+    for (const context of Object.keys(S.discovery[key])) {
+      if (context.startsWith(JSON.stringify([id]).slice(0, -1) + ","))
+        delete S.discovery[key][context];
+    }
+  }
+  S.discovery.saved = S.discovery.saved.filter((entry) => entry.person !== id);
+  S.feedback = S.feedback.filter((entry) => entry.person !== id);
+  restoreDiscovery();
+  if (save()) {
+    $("modal").close();
+    render();
+  }
+}
+
+function restoreDefaults() {
+  for (const seed of SEED) {
+    const d = S.decks.find((item) => item.id === seed.id);
+    if (!d) {
+      S.decks.push(structuredClone(seed));
+      continue;
+    }
+    for (const original of seed.cards) {
+      if (!d.cards.some((card) => card.id === original.id))
+        d.cards.push(structuredClone(original));
+    }
+  }
+  save();
+  render();
+}
+
+function browse(id) {
+  const d = S.decks.find((item) => item.id === id);
+  modal(
+    esc(d.name),
+    '<label for="deckSearch">Search cards</label><input type="search" id="deckSearch"><div id="deckResults"></div>',
+    () => {},
+    "Done",
+  );
+  function results() {
+    const search = val("deckSearch").trim().toLocaleLowerCase("en-GB");
+    $("deckResults").innerHTML =
+      d.cards
+        .filter((card) =>
+          [card.text, card.alt, card.owner && personName(card.owner)].some(
+            (text) => text?.toLocaleLowerCase("en-GB").includes(search),
+          ),
+        )
+        .map(
+          (
+            card,
+          ) => `<p class="browse-card"><label class="inline-check"><input type="checkbox" name="printCard" value="${card.id}">
+      ${esc([card.text, card.alt].filter(Boolean).join(" / "))}</label>
+      ${btn("Edit", `$('modal').close();editCard('${id}','${card.id}')`, "secondary")}</p>`,
+        )
+        .join("") || "<p>No matching cards.</p>";
+  }
+  $("confirm").insertAdjacentHTML(
+    "beforebegin",
+    btn("Print checked", `printSelected('${id}')`, "secondary"),
+  );
+  const checked = new Set();
+  $("deckResults").onchange = (event) => {
+    if (event.target.checked) checked.add(event.target.value);
+    else checked.delete(event.target.value);
+  };
+  $("deckSearch").oninput = () => {
+    results();
+    document.querySelectorAll("[name=printCard]").forEach((input) => {
+      input.checked = checked.has(input.value);
+    });
+  };
+  $("deckResults").printSelection = checked;
+  results();
+}
+
+function printSelected(id) {
+  const selectedCards = [...$("deckResults").printSelection];
+  if (!selectedCards.length) return alert("Check at least one card to print.");
+  $("modal").close();
+  printDecks(id, selectedCards);
+}
+
+function printDecks(id, selectedCards) {
+  const targets = [...S.people, ...S.groups];
+  modal(
+    "Print discovery cards",
+    field("Card width (mm)", "printWidth", 62, "number") +
+      field("Card height (mm)", "printHeight", 51, "number") +
+      `<label for="printRecipient">Recipient cards</label>${select("printRecipient", [["", "Global cards only"], ...targets.map((p) => [p.id, p.name])], person)}
+    <label class="inline-check"><input id="printRelevant" type="checkbox"> Only positively rated cards</label>
+    <label class="inline-check"><input id="printBacks" type="checkbox" checked> Colour backs for long-edge duplex</label>`,
+    () => {
+      const width = Number(val("printWidth"));
+      const height = Number(val("printHeight"));
+      const positive = $("printRelevant").checked;
+      const recipient = targets.find((p) => p.id === val("printRecipient"));
+      if (
+        width < 25 ||
+        width > 194 ||
+        height < 20 ||
+        height > 280 ||
+        (positive && !recipient)
+      ) {
+        alert(
+          "Use a width of 25–194 mm and height of 20–280 mm. Choose a recipient to filter by rating.",
+        );
+        return false;
+      }
+      const columns = Math.min(7, Math.floor(194 / width));
+      const rows = Math.min(14, Math.floor(280 / height));
+      const capacity = columns * rows;
+      const ds = id ? S.decks.filter((d) => d.id === id) : S.decks;
+      const pages = [];
+      for (const d of ds) {
+        const cards = d.cards.filter(
+          (c) =>
+            (!selectedCards || selectedCards.includes(c.id)) &&
+            (!c.owner ||
+              c.owner === recipient?.id ||
+              recipient?.members?.includes(c.owner) ||
+              selectedCards?.includes(c.id)) &&
+            (!positive ||
+              ["yes", "A", "B", "both", "maybe"].includes(
+                recipient.ratings?.[c.id],
+              )),
+        );
+        for (let offset = 0; offset < cards.length; offset += capacity) {
+          const chunk = cards.slice(offset, offset + capacity);
+          const style = `--columns:${columns};--width:${width}mm;--height:${height}mm;--deck:${d.color}`;
+          const cells = chunk.map(
+            (c) =>
+              `<div class="pc ${c.alt ? "pair-print" : ""}">${
+                c.alt
+                  ? `<p>${esc(c.text)}</p><p class="rot">${esc(c.alt)}</p>`
+                  : `<small>${esc(d.name)}</small><p>${esc(c.text)}</p>`
+              }</div>`,
+          );
+          pages.push(
+            `<div class="sheet" style="${style}">${cells.join("")}</div>`,
+          );
+          if ($("printBacks").checked) {
+            const backs = chunk.map((_, index) => {
+              const column = columns - (index % columns);
+              const row = Math.floor(index / columns) + 1;
+              return `<div class="pc print-back" style="grid-column:${column};grid-row:${row}"></div>`;
+            });
+            pages.push(
+              `<div class="sheet" style="${style}">${backs.join("")}</div>`,
+            );
+          }
+        }
+      }
+      if (!pages.length) {
+        alert("No cards match these print options.");
+        return false;
+      }
+      $("print").innerHTML = pages.join("");
+      $("modal").close();
+      setTimeout(() => window.print(), 0);
+      return false;
+    },
+    "Print",
+  );
+}
+
+async function restore(file) {
+  if (!file) return;
+  try {
+    const next = migrateState(JSON.parse(await file.text()));
+    const count = `${next.people.length} people, ${next.gifts.length} presents and ${next.greetings.length} greeting cards`;
+    if (
+      !confirm(
+        "Replace the current local data with this backup (" +
+          count +
+          ")? Export a backup first if you need the current data.",
+      )
+    )
+      return;
+    writeState(next);
+    S = next;
+    storageError = "";
+    restoreDiscovery();
+    render();
+  } catch (error) {
+    alert("Backup could not be restored. " + error.message);
+  }
+}
+
+function exportOriginal() {
+  download(
+    "gift-alchemy-original.json",
+    localStorage.getItem(STORAGE_KEY) ?? "",
+    "application/json",
+  );
+}
+
+function clearLocalData() {
+  if (
+    !confirm(
+      "Delete all Gift Alchemy data stored in this browser? Export a backup first if you need it.",
+    )
+  )
+    return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem("gaKey");
+    S = migrateState(emptyState());
+    storageError = "";
+    restoreDiscovery();
+    render();
+  } catch {
+    alert("Stored data could not be deleted.");
+  }
+}
+
+function initialise() {
+  restoreDiscovery();
+  render();
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || $("appUpdate")) return;
+      const notice = document.createElement("button");
+      notice.id = "appUpdate";
+      notice.textContent = "Update ready · reload";
+      notice.onclick = () => location.reload();
+      document.querySelector("header").append(notice);
+    });
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((registration) => {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible")
+            registration.update().catch(() => {});
+        });
+      })
+      .catch((error) => {
+        console.warn("Gift Alchemy offline setup failed:", error.message);
+      });
+  }
+}
+
+initialise();

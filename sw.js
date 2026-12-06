@@ -1,1 +1,66 @@
-const CACHE='gift-alchemy-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json','./icon.svg']))));self.addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});
+const CACHE = "gift-alchemy-shell-v2";
+const SHELL = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./decks.js",
+  "./storage.js",
+  "./app.js",
+  "./discovery.js",
+  "./ai.js",
+  "./planning.js",
+  "./release.js",
+  "./manifest.json",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+];
+const shellUrls = new Set(
+  SHELL.map((path) => new URL(path, self.registration.scope).href),
+);
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(
+        SHELL.map((url) => new Request(url, { cache: "reload" })),
+      );
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith("gift-alchemy-") && key !== CACHE)
+          .map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (
+    url.origin !== location.origin ||
+    !url.href.startsWith(self.registration.scope)
+  )
+    return;
+  url.search = "";
+  if (!shellUrls.has(url.href)) return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      if (event.request.mode === "navigate")
+        return (await cache.match("./index.html")) ?? fetch(event.request);
+      return (await cache.match(url.href)) ?? fetch(event.request);
+    })(),
+  );
+});
