@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adds yearly present reminders for Christmas, birthdays and anniversaries, with a separate gift record for each year.
 - Turns upcoming Christmas, birthdays and anniversaries into occasion plans automatically. Each plan has a recipient checklist and shows who still needs a gift.
 - Gives Gift Alchemy a new ribboned gift icon for the home screen and browser tabs.
 - Separates presents into a recipient backlog, occasion plans and gift history. Proposing, returning and marking a gift bought or made update the existing record.

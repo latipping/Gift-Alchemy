@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v17", "shell-browser-test-update"),
+          body.toString().replace("shell-v18", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -995,6 +995,56 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Update ready · reload");
     await page.waitForLoadState();
     assert.equal((await snapshot()).gifts.length, 1);
+
+    await nav("Presents");
+    await page.getByRole("button", { name: /Gift history/ }).click();
+    await btn("Edit");
+    await modalBtn("Repeat yearly");
+    assert.equal(
+      await page.locator("#yearlySchedule").inputValue(),
+      "christmas",
+    );
+    await fill("yearlyName", "Yearly calendar");
+    await modalBtn("Save");
+    const rule = (await snapshot()).yearlyGifts[0];
+    assert.equal((await snapshot()).gifts[0].yearlyGiftId, rule.id);
+    assert.equal((await snapshot()).gifts[0].yearlyGiftYear, 2027);
+    await btn("Occasions");
+    await page
+      .locator(".panel")
+      .filter({ hasText: "Christmas 2027" })
+      .getByRole("button", { name: "Open plan" })
+      .click();
+    await page.getByText("Already added this year", { exact: true }).waitFor();
+
+    await page.clock.setFixedTime(new Date(2028, 11, 1, 12));
+    await btn("All occasions");
+    await page
+      .locator(".panel")
+      .filter({ hasText: "Christmas 2028" })
+      .getByRole("button", { name: "Open plan" })
+      .click();
+    await btn("Add to plan");
+    await page.getByText("Already added this year", { exact: true }).waitFor();
+    const repeated = (await snapshot()).gifts[1];
+    assert.equal(repeated.name, "Yearly calendar");
+    assert.equal(repeated.yearlyGiftYear, 2028);
+    assert.equal(repeated.status, "Shortlisted");
+    assert.equal(repeated.actual, undefined);
+    assert.deepEqual(repeated.recipients, rule.recipients);
+    assert.notEqual(repeated.occasion, (await snapshot()).gifts[0].occasion);
+    await page.evaluate((id) => addYearlyGift(id, planId), rule.id);
+    assert.equal((await snapshot()).gifts.length, 2);
+
+    await page.reload();
+    await nav("Presents");
+    await btn("Yearly presents");
+    await page.getByText("Yearly calendar", { exact: true }).waitFor();
+    await btn("Edit");
+    await page.locator("#yearlyActive").uncheck();
+    await modalBtn("Save");
+    assert.equal((await snapshot()).yearlyGifts[0].active, false);
+    assert.equal((await snapshot()).gifts.length, 2);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
