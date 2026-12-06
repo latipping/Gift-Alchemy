@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v10", "shell-browser-test-update"),
+          body.toString().replace("shell-v11", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -94,6 +94,43 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         name: "Legacy Example",
         ratings: { d0c0: "yes" },
       });
+      const profile = legacy.people[0];
+      legacy.decks.push({
+        id: "profile-fixture",
+        name: "Profile fixture",
+        color: "#dcd0eb",
+        cards: [
+          {
+            id: "fixture-a",
+            text: "Chosen first option",
+            alt: "Unchosen second option",
+          },
+          {
+            id: "fixture-b",
+            text: "Unchosen first option",
+            alt: "Chosen second option",
+          },
+          {
+            id: "fixture-both",
+            text: "Flexible first",
+            alt: "Flexible second",
+          },
+          { id: "fixture-no", text: "Discarded card" },
+          { id: "fixture-unknown", text: "Unanswered preference" },
+          { id: "fixture-maybe", text: "Tentative interest" },
+          { id: "fixture-exclude", text: "Hard exclusion" },
+        ],
+      });
+      Object.assign(profile.ratings, {
+        "fixture-a": "A",
+        "fixture-b": "B",
+        "fixture-both": "both",
+        "fixture-no": "no",
+        "fixture-unknown": "unknown",
+        "fixture-maybe": "maybe",
+        "fixture-exclude": "exclude",
+      });
+      profile.details = { "fixture-b": "Preference note" };
       localStorage.setItem("giftAlchemyV1", JSON.stringify(legacy));
     });
     await page.reload();
@@ -113,6 +150,39 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ]),
       [false, "Custom wrapping card"],
     );
+    await nav("People");
+    await btn("Profile");
+    await page.getByRole("heading", { name: "Legacy Example" }).waitFor();
+    for (const selected of [
+      "Chosen first option",
+      "Chosen second option",
+      "Flexible first or Flexible second",
+      "Preference note",
+    ]) {
+      await page.getByText(selected, { exact: true }).waitFor();
+    }
+    for (const hidden of [
+      "Discarded card",
+      "Unanswered preference",
+      "Unchosen first option",
+      "Unchosen second option",
+    ]) {
+      assert.equal(await page.getByText(hidden, { exact: true }).count(), 0);
+    }
+    assert.equal(
+      await page.getByText("Tentative interest", { exact: true }).isVisible(),
+      false,
+    );
+    assert.equal(
+      await page.getByText("Hard exclusion", { exact: true }).isVisible(),
+      false,
+    );
+    await page.getByText("Possible interests", { exact: true }).click();
+    await page.getByText("Tentative interest", { exact: true }).waitFor();
+    await page
+      .getByText("Things they own or would avoid", { exact: true })
+      .click();
+    await page.getByText("Hard exclusion", { exact: true }).waitFor();
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");

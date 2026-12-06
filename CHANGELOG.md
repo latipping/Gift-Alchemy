@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replaces the profile’s sorting log with a person overview. Selected interests and preference sides appear first, with optional sections for tentative interests, exclusions and gifts.
 - Shows a brief green Yes or red No confirmation after a successful card swipe.
 - Removes the built-in Wrapping ideas deck from browsing, sorting, combinations and printing. Older copies are retained in backups for recovery.
 - Remembers separate OpenAI and Gemini API keys on this device across app restarts and keeps them out of backups.
