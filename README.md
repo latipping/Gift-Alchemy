@@ -17,6 +17,8 @@ The [Gift Alchemy GitHub Pages site](https://latipping.github.io/Gift-Alchemy/) 
 
 Use **Preview** in the card or calendar print settings to check the A4 pages. Then choose **Print** or **Download PDF**. On iPhone, open the downloaded PDF in Files and choose **Share → Print** if the in-app print dialog does not open. Print physical cards at actual size and use long-edge duplex when colour backs are included.
 
+The redesigned decks have 234 cards. Quick uses the broad prompts, and Creative combinations generally draws specific shop-bought and homemade ideas. Existing custom cards stay in your decks. On a person’s profile, **Original deck answers** shows their earlier positive and tentative choices. The full original record stays in your backup.
+
 Before changing browsers, changing site addresses or clearing website data, export a JSON backup. Keep backups private. They contain personal information. Data lives on the current browser and site origin and can be lost if browser storage is removed. The browser’s profile and device controls provide the access boundary. There is no cloud account or sync.
 
 ## AI providers

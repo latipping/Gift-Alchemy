@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v24", "shell-browser-test-update"),
+          body.toString().replace("shell-v25", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -89,7 +89,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.deepEqual(
       await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
-      [134, 20, 110, 69, 27],
+      [74, 20, 64, 42, 34],
     );
     await page.evaluate(() => {
       const legacy = emptyState();
@@ -101,7 +101,25 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         color: "#f5e8b6",
         cards: [{ id: "legacy-wrap", text: "Custom wrapping card", alt: "" }],
       });
-      for (const card of legacy.decks[0].cards) delete card.parent;
+      legacy.decks[0].cards = [
+        { id: "d0c0", text: "Original interest", alt: "" },
+        {
+          id: "custom-interest",
+          text: "My custom interest",
+          alt: "",
+          parent: "d0c0",
+        },
+      ];
+      legacy.discovery = {
+        sessions: { previous: { ids: ["d0c0"], pos: 0, history: [] } },
+        combinations: {
+          previous: {
+            cards: { d0: { id: "d0c0", text: "Original interest" } },
+            locks: { d0: true },
+            enabled: {},
+          },
+        },
+      };
       legacy.people.push({
         id: "legacy-person",
         name: "Legacy Example",
@@ -161,24 +179,42 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       await page.evaluate(() => [
         S.schemaVersion,
         S.people[0].ratings.d0c0,
-        S.decks[0].cards.find((card) => card.id === "d0c86").parent,
+        S.legacyDecks[0].cards[0].text,
+        S.decks[0].cards.some((card) => card.id === "custom-interest"),
+        S.decks[0].cards.some((card) => card.id === "d0c0"),
+        S.discovery.sessions.previous,
+        S.discovery.combinations.previous.locks.d0,
       ]),
-      [2, "yes", "d0c0"],
+      [3, "yes", "Original interest", true, false, undefined, undefined],
     );
     assert.equal((await snapshot()).schemaVersion, undefined);
     assert.deepEqual(
       await page.evaluate(() => {
         const existing = emptyState();
-        delete existing.decks[2].cards.find((card) => card.id === "d2c105")
-          .parent;
-        existing.decks[3].cards.find((card) => card.id === "d3c1").parent = "";
+        delete existing.decks[2].cards.find(
+          (card) =>
+            card.id === "d2-new-a-pair-of-tickets-and-a-plan-for-getting-there",
+        ).parent;
+        existing.decks[3].cards.find(
+          (card) =>
+            card.id ===
+            "d3-new-their-favourite-biscuit-or-cake-in-a-small-batch",
+        ).parent = "";
         const loaded = migrateState(existing);
         return [
-          loaded.decks[2].cards.find((card) => card.id === "d2c105").parent,
-          loaded.decks[3].cards.find((card) => card.id === "d3c1").parent,
+          loaded.decks[2].cards.find(
+            (card) =>
+              card.id ===
+              "d2-new-a-pair-of-tickets-and-a-plan-for-getting-there",
+          ).parent,
+          loaded.decks[3].cards.find(
+            (card) =>
+              card.id ===
+              "d3-new-their-favourite-biscuit-or-cake-in-a-small-batch",
+          ).parent,
         ];
       }),
-      ["d2c0", ""],
+      ["d2-new-an-outing-or-an-experience", ""],
     );
     assert.deepEqual(
       await page.evaluate(() => [
@@ -190,6 +226,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("People");
     await btn("Profile");
     await page.getByRole("heading", { name: "Legacy Example" }).waitFor();
+    await page.getByText("Original deck answers", { exact: true }).click();
+    await page.getByText("Original interest", { exact: true }).waitFor();
     for (const selected of [
       "Chosen first option",
       "Chosen second option",
@@ -231,7 +269,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Deck progress");
     await page.getByRole("heading", { name: "Across 2 people" }).waitFor();
     await page.getByText("1/12 decks complete", { exact: true }).waitFor();
-    await page.getByText("8 cards reviewed", { exact: true }).waitFor();
+    await page.getByText("7 cards reviewed", { exact: true }).waitFor();
     await page.getByText("Second example", { exact: true }).click();
     const otherProgress = page
       .locator("details")
@@ -253,7 +291,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Either / both");
     await nav("People");
     await btn("Deck progress");
-    await page.getByText("9 cards reviewed", { exact: true }).waitFor();
+    await page.getByText("8 cards reviewed", { exact: true }).waitFor();
 
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
@@ -591,13 +629,18 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Start / resume");
     assert.equal(await cardHeading(), first);
     await btn("Yes");
-    assert.equal(await page.evaluate(() => currentCard().parent), "d0c0");
+    assert.equal(
+      await page.evaluate(() => currentCard().parent),
+      "d0-new-reading-and-stories",
+    );
     await btn("Undo last choice");
     assert.equal(await cardHeading(), first);
     await btn("No");
     assert.equal(await page.evaluate(() => currentCard().parent ?? null), null);
     assert.equal(
-      await page.evaluate(() => sortingSession().ids.includes("d0c86")),
+      await page.evaluate(() =>
+        sortingSession().ids.includes("d0-new-fiction-and-book-clubs"),
+      ),
       true,
     );
     const counts = await page.evaluate(() => {
@@ -621,24 +664,27 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
     );
     assert.deepEqual(counts.slice(1), [
-      [8, 20, 20],
-      [21, 110, 110],
-      [15, 69, 69],
-      [8, 27, 27],
+      [5, 20, 20],
+      [11, 64, 64],
+      [7, 42, 42],
+      [7, 34, 34],
     ]);
     await page.locator("#sortPanel select").first().selectOption("d2");
     await btn("Start / resume");
     const firstShopCard = await cardHeading();
     await btn("Maybe");
-    assert.equal(await page.evaluate(() => currentCard().parent), "d2c0");
+    assert.equal(
+      await page.evaluate(() => currentCard().parent),
+      "d2-new-an-outing-or-an-experience",
+    );
     await sortMode.selectOption("quick");
     await btn("Start / resume");
     assert.notEqual(await cardHeading(), firstShopCard);
-    await page.getByText("21 applicable · 20 unanswered").waitFor();
+    await page.getByText("11 applicable · 10 unanswered").waitFor();
     await sortMode.selectOption("smart");
-    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await page.getByText("64 applicable · 63 unanswered").waitFor();
     await btn("Review choices");
-    await page.getByText("1 of 110 · Shop-bought gifts").waitFor();
+    await page.getByText("1 of 64 · Shop-bought gifts").waitFor();
     await sortMode.selectOption("quick");
     await page.locator("#sortPanel select").first().selectOption("d1");
     await btn("Start / resume");
@@ -683,6 +729,17 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Lock");
     const combo = () => page.evaluate(() => structuredClone(studio().cards));
     const drawn = await combo();
+    assert.equal(
+      await page.evaluate(() =>
+        ["d2", "d3"].every(
+          (id) =>
+            S.decks
+              .find((deck) => deck.id === id)
+              .cards.find((card) => card.id === studio().cards[id]?.id)?.parent,
+        ),
+      ),
+      true,
+    );
     await btn("Shuffle all");
     assert.deepEqual((await combo()).d0, drawn.d0);
     await btn("Save combination");
