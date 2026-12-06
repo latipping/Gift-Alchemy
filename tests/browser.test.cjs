@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v2", "shell-browser-test-update"),
+          body.toString().replace("shell-v3", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -148,12 +148,44 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "2027-07-12",
     );
     await nav("Home");
-    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
+    await page.getByRole("button", { name: /Occasions/ }).click();
     await btn("+ Occasion");
-    await fill("name", "Example occasion");
-    await fill("date", "2027-08-01");
+    await fill("name", "Christmas 2027");
+    await fill("date", "2027-12-25");
     await fill("budget", "100");
     await modalBtn("Save");
+    await page.getByRole("heading", { name: "Christmas 2027" }).waitFor();
+    const christmas = (await snapshot()).occasions[0].id;
+    await btn("+ Present");
+    assert.equal(await page.locator("#occ").inputValue(), christmas);
+    await fill("name", "Example Christmas present");
+    await page.locator("#status").selectOption("Decided");
+    await modalBtn("Save");
+    await page.getByRole("heading", { name: "Decided · 1" }).waitFor();
+    await btn("Next stage");
+    await page.getByRole("heading", { name: "Ordered / making · 1" }).waitFor();
+    await btn("Edit");
+    await page.locator("#status").selectOption("Shortlisted");
+    await modalBtn("Save");
+    await page.getByRole("heading", { name: "Shortlisted · 1" }).waitFor();
+    await btn("Edit");
+    await modalBtn("Delete");
+    await btn("All occasions");
+    await btn("+ Occasion");
+    await fill("name", "Alex’s 2027 birthday");
+    await fill("date", "2027-02-28");
+    await page.locator("[name=recipient]").first().check();
+    await modalBtn("Save");
+    await btn("+ Present");
+    assert.equal(
+      await page.locator("[name=recipient]").first().isChecked(),
+      true,
+    );
+    assert.equal(
+      await page.locator("[name=recipient]").last().isChecked(),
+      false,
+    );
+    await modalBtn("Cancel");
     await nav("Discover");
     await page.getByLabel("Person or group").selectOption(initial.people[0].id);
     await btn("Start / resume");
@@ -186,6 +218,54 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Start / resume");
     assert.equal(await cardHeading(), first);
     assert.equal(Object.keys((await snapshot()).people[1].ratings).length, 0);
+    const sortMode = page.locator("#sortPanel select").nth(1);
+    await sortMode.selectOption("smart");
+    await btn("Start / resume");
+    assert.equal(await cardHeading(), first);
+    await btn("Yes");
+    assert.equal(await page.evaluate(() => currentCard().parent), "d0c0");
+    await btn("Undo last choice");
+    assert.equal(await cardHeading(), first);
+    await btn("No");
+    assert.equal(await page.evaluate(() => currentCard().parent ?? null), null);
+    assert.equal(
+      await page.evaluate(() => sortingSession().ids.includes("d0c86")),
+      true,
+    );
+    const counts = await page.evaluate(() => {
+      const originalDeck = deck;
+      const originalMode = mode;
+      const result = S.decks.map((d) => {
+        deck = d.id;
+        return ["quick", "smart", "full"].map((value) => {
+          mode = value;
+          return eligibleCards().length;
+        });
+      });
+      deck = originalDeck;
+      mode = originalMode;
+      return result;
+    });
+    assert.ok(
+      counts.every(
+        ([quick, intelligent, full]) =>
+          quick <= intelligent && intelligent === full,
+      ),
+    );
+    assert.deepEqual(counts[2], [110, 110, 110]);
+    await page.locator("#sortPanel select").first().selectOption("d2");
+    await btn("Start / resume");
+    const firstShopCard = await cardHeading();
+    await btn("Maybe");
+    await sortMode.selectOption("quick");
+    await btn("Start / resume");
+    assert.notEqual(await cardHeading(), firstShopCard);
+    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await sortMode.selectOption("smart");
+    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await btn("Review choices");
+    await page.getByText("1 of 110 · Shop-bought gifts").waitFor();
+    await sortMode.selectOption("quick");
     await page.locator("#sortPanel select").first().selectOption("d1");
     await btn("Start / resume");
     assert.equal(await page.locator(".choice").count(), 2);

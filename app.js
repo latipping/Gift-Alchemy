@@ -88,14 +88,14 @@ function btn(t, fn, cls = "") {
 function panel(x) {
   return `<div class="panel">${x}</div>`;
 }
-function modal(title, html, fn, action = "Save") {
+function modal(title, html, fn, action = "Save", afterSave = render) {
   $("modal").innerHTML =
     `<h2 id="modal-title">${title}</h2>${html}<div class="row" style="margin-top:16px">${btn("Cancel", "$('modal').close()", "secondary")}<button id="confirm">${action}</button></div>`;
   $("confirm").onclick = () => {
     if (fn() !== false) {
       if (!save()) return;
       $("modal").close();
-      render();
+      afterSave();
     }
   };
   $("modal").showModal();
@@ -151,6 +151,8 @@ function render() {
         Presents: () => records(false),
         "Greeting cards": () => records(true),
         Calendar: calendar,
+        Occasions: occasionsPage,
+        "Occasion plan": occasionPlan,
         Spending: spending,
         Settings: settings,
         Decks: decks,
@@ -165,6 +167,7 @@ function home() {
     ["People", S.people.length, "#c8dcc4"],
     ["Presents", S.gifts.length, "#cddfef"],
     ["Greeting cards", S.greetings.length, "#eecbd8"],
+    ["Occasions", S.occasions.length, "#f5e8b6"],
     ["Calendar", "Dates", "#f5e8b6"],
     ["Spending", "GBP", "#e8e9e1"],
     ["Discover", "Inspire", "#dcd0eb"],
@@ -322,15 +325,16 @@ let filterOcc = "";
 function records(greeting) {
   let a = greeting ? S.greetings : S.gifts;
   return (
-    `<h2>${greeting ? "Greeting cards" : "Presents"}</h2><div class="row">${btn("+ Add", `editRecord(${greeting})`)}${btn("Calendar", "go('Calendar')", "secondary")}</div><label>Filter occasion</label><select onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts().slice(1)], filterOcc)}</select>` +
+    `<h2>${greeting ? "Greeting cards" : "Presents"}</h2><div class="row">${btn("+ Add", `editRecord(${greeting})`)}${btn("Occasions", "go('Occasions')", "secondary")}</div><label>Filter occasion</label><select onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts().slice(1)], filterOcc)}</select>` +
     a
       .filter((g) => !filterOcc || g.occasion === filterOcc)
-      .map((g) =>
-        panel(
-          `<h3>${esc(g.name)}</h3><p>${esc(recipients(g.recipients))} · ${esc(S.occasions.find((o) => o.id === g.occasion)?.name || "Any occasion")}</p><span class="pill">${esc(g.status)}</span> ${esc(g.method || "")} · ${money(g.actual || g.estimate)}<p>${esc(g.notes || "")}</p><div class="row">${btn("Edit", `editRecord(${greeting},'${g.id}')`, "secondary")}${btn("Next stage", `advance(${greeting},'${g.id}')`)}${!greeting ? `<a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a> <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a> <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a>` : ""}</div>`,
-        ),
-      )
+      .map((gift) => recordCard(gift, greeting))
       .join("")
+  );
+}
+function recordCard(g, greeting, planId = "") {
+  return panel(
+    `<h3>${esc(g.name)}</h3><p>${esc(recipients(g.recipients))} · ${esc(S.occasions.find((o) => o.id === g.occasion)?.name || "Any occasion")}</p><span class="pill">${esc(g.status)}</span> ${esc(g.method || "")} · ${money(g.actual || g.estimate)}<p>${esc(g.notes || "")}</p><div class="row">${btn("Edit", `editRecord(${greeting},'${g.id}',null,'${planId}')`, "secondary")}${btn("Next stage", `advance(${greeting},'${g.id}')`)}${!greeting ? `<a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a> <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a> <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a>` : ""}</div>`,
   );
 }
 function advance(b, id) {
@@ -340,13 +344,15 @@ function advance(b, id) {
   save();
   render();
 }
-function editRecord(b, id, idea) {
+function editRecord(b, id, idea, planId = "") {
   let a = b ? S.greetings : S.gifts,
     t = target(),
     g = a.find((x) => x.id === id) || {
       id: uid(),
-      recipients: t?.members || [person].filter(Boolean),
-      occasion,
+      recipients: planId
+        ? (S.occasions.find((item) => item.id === planId)?.recipients ?? [])
+        : t?.members || [person].filter(Boolean),
+      occasion: planId || (page === "Discover" ? occasion : filterOcc),
       status: b ? "Required" : "Idea",
       name: idea?.title || "",
       notes: idea
@@ -366,7 +372,7 @@ function editRecord(b, id, idea) {
   modal(
     b ? "Greeting card" : "Present",
     field("Name / idea", "name", g.name) +
-      `<label>Recipients (select one or more)</label>${checks(g.recipients)}<label>Occasion</label>${select("occ", occOpts(), g.occasion)}<label>Status</label>${select(
+      `<label>Recipients (select one or more)</label>${checks(g.recipients)}<label for="occ">Occasion</label>${select("occ", occOpts(), g.occasion)}<label for="status">Status</label>${select(
         "status",
         (b ? cardStates : giftStates).map((x) => [x, x]),
         g.status,
@@ -445,48 +451,102 @@ function dateRows(year = new Date().getFullYear()) {
       });
   return a.sort((x, y) => x.date.localeCompare(y.date));
 }
+let planId = "";
+
+function openOccasion(id) {
+  planId = id;
+  go("Occasion plan");
+}
+
+function occasionsPage() {
+  const plans = [...S.occasions].sort((a, b) =>
+    (a.date || "9999").localeCompare(b.date || "9999"),
+  );
+  return `<h2>Occasions</h2>${btn("+ Occasion", "editOcc()")}
+    ${
+      plans.length
+        ? plans
+            .map((o) =>
+              panel(`<h3>${esc(o.name)}</h3>
+      <p>${esc(displayProfileDate(o.date))}${o.recurring ? " · Repeats annually" : ""}</p>
+      <p>${S.gifts.filter((g) => g.occasion === o.id).length} presents · ${S.greetings.filter((g) => g.occasion === o.id).length} greeting cards</p>
+      ${btn("Open plan", `openOccasion('${o.id}')`)}`),
+            )
+            .join("")
+        : "<p>Add a dated plan for Christmas, a birthday or another occasion.</p>"
+    }`;
+}
+
+function occasionPlan() {
+  const plan = S.occasions.find((o) => o.id === planId);
+  if (!plan) return occasionsPage();
+  const gifts = S.gifts.filter((g) => g.occasion === plan.id);
+  const stages = new Map(giftStates.map((status) => [status, []]));
+  for (const gift of gifts)
+    (stages.get(gift.status) ?? stages.get("Idea")).push(gift);
+  return `${btn("All occasions", "go('Occasions')", "secondary")}
+    <h2>${esc(plan.name)}</h2>
+    <p>${esc(displayProfileDate(plan.date))}${plan.recurring ? " · Repeats annually" : ""}</p>
+    ${plan.recipients?.length ? `<p>${esc(recipients(plan.recipients))}</p>` : ""}
+    ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}
+    <div class="row">${btn("+ Present", `editRecord(false,null,null,'${plan.id}')`)}
+      ${btn("Edit occasion", `editOcc('${plan.id}')`, "secondary")}</div>
+    ${
+      gifts.length
+        ? [...stages]
+            .map(([status, stage]) => {
+              return stage.length
+                ? `<section><h3>${esc(status)} · ${stage.length}</h3>
+        ${stage.map((gift) => recordCard(gift, false, plan.id)).join("")}</section>`
+                : "";
+            })
+            .join("")
+        : "<p>No presents planned yet.</p>"
+    }`;
+}
+
 function calendar() {
-  return (
-    `<h2>Calendar & occasions</h2><div class="row">${btn("+ Occasion", "editOcc()")}${btn("Print calendar", "printCalendar()", "secondary")}</div>` +
-    panel(
+  return `<h2>Calendar</h2><div class="row">${btn("+ Occasion", "editOcc()")}
+    ${btn("Occasions", "go('Occasions')", "secondary")}${btn("Print calendar", "printCalendar()", "secondary")}</div>
+    ${panel(
       dateRows()
         .map(
-          (x) => `<p>${esc(displayProfileDate(x.date))} · ${esc(x.name)}</p>`,
+          (row) =>
+            `<p>${esc(displayProfileDate(row.date))} · ${esc(row.name)}</p>`,
         )
         .join(""),
-    ) +
-    S.occasions
-      .map((o) => {
-        let g = S.gifts.filter((g) => g.occasion === o.id),
-          c = S.greetings.filter((g) => g.occasion === o.id),
-          all = [...g, ...c];
-        return panel(
-          `<h3>${esc(o.name)}</h3>${esc(o.date)}<p>Budget ${money(o.budget)} · Actual ${money(all.reduce((a, x) => a + Number(x.actual || 0), 0))} · Estimated ${money(all.reduce((a, x) => a + Number(x.estimate || 0), 0))}</p>${g.length} presents · ${c.length} cards <div class="row">${btn("Edit", `editOcc('${o.id}')`, "secondary")}</div>`,
-        );
-      })
-      .join("")
-  );
+    )}`;
 }
+
 function editOcc(id) {
-  let o = S.occasions.find((x) => x.id === id) || { id: uid() };
+  const o = S.occasions.find((x) => x.id === id) || { id: uid() };
   modal(
     "Occasion",
     field("Name", "name", o.name) +
       field("Date", "date", o.date, "date") +
       field("Overall budget (£)", "budget", o.budget, "number") +
-      field("Reminder days before", "reminder", o.reminder || 28, "number") +
-      `<label><input id="recurring" type="checkbox" style="width:auto" ${o.recurring ? "checked" : ""}> Repeat annually</label>`,
+      (S.people.length
+        ? `<fieldset><legend>Recipients (optional)</legend>${checks(o.recipients)}</fieldset>`
+        : "") +
+      field("Reminder days before", "reminder", o.reminder ?? 28, "number") +
+      `<label class="inline-check"><input id="recurring" type="checkbox" ${o.recurring ? "checked" : ""}> Repeat annually</label>`,
     () => {
-      if (!val("name")) return false;
+      if (!val("name").trim() || !val("date")) {
+        alert("Enter an occasion name and a date.");
+        return false;
+      }
       Object.assign(o, {
-        name: val("name"),
+        name: val("name").trim(),
         date: val("date"),
         budget: val("budget"),
+        recipients: selected(),
         reminder: val("reminder"),
         recurring: $("recurring").checked,
       });
       if (!id) S.occasions.push(o);
     },
+    "Save",
+    () => openOccasion(o.id),
   );
 }
 function decks() {

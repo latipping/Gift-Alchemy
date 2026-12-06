@@ -11,7 +11,8 @@ The [Gift Alchemy GitHub Pages site](https://latipping.github.io/Gift-Alchemy/) 
 ## Use the app
 
 - **People** creates profiles and named groups. Dates can be entered as DD/MM or DD/MM/YYYY.
-- **Discover** saves sorting progress per recipient, deck, mode and occasion. Quick shows broad interests, Intelligent prioritises related interests, and Full includes every applicable card. Choose **Review choices** to revisit earlier answers.
+- **Discover** saves sorting progress per recipient, deck, mode and occasion. Quick shows broad cards. Intelligent keeps every applicable card and moves related cards forward as you answer. Full uses deck order. The applicable and unanswered counts are shown separately. Choose **Review choices** to revisit answers.
+- **Occasions** creates dated plans from Home, Presents or Calendar. Open a plan to add gifts with that occasion already selected and see them grouped by status. Add optional recipients to preselect them on new gifts.
 - **Creative combinations** works without a profile or AI. Pick participating decks, lock or replace draws, and save a combination or turn it into a present idea.
 - **Presents** and **Greeting cards** maintain separate records. Select several recipients for a joint gift with one cost.
 - **Home** links to spending, calendar and decks. **Settings** contains backup and restore, CSV exports and optional AI configuration.

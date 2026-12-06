@@ -105,6 +105,18 @@ function migrateState(data) {
       throw new Error("Invalid recipient list in " + key + ".");
     }
   }
+  if (
+    data.occasions.some(
+      (occasion) =>
+        occasion.recipients !== undefined &&
+        (!Array.isArray(occasion.recipients) ||
+          occasion.recipients.some(
+            (id) => typeof id !== "string" || !SAFE_ID.test(id),
+          )),
+    )
+  ) {
+    throw new Error("Invalid occasion recipient list.");
+  }
   for (const person of [...data.people, ...(data.groups ?? [])]) {
     if (
       typeof person.name !== "string" ||

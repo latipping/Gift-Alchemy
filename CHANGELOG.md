@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Adds a dedicated Occasions page and dated plans with optional recipients. Add presents directly to a plan and view them grouped by status.
+- Makes Intelligent sorting update as you answer and keeps every applicable card available. Shows applicable and unanswered counts separately and skips prior answers when changing modes.
+
 ## 1.1.0
 
 - Imports the supplied prototype and retains all 383 default cards. Adds an interest hierarchy and preserves original card identifiers.
