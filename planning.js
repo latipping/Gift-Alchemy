@@ -1,5 +1,8 @@
 function deadlineRows() {
-  return [...S.gifts, ...S.greetings]
+  return [
+    ...S.gifts.filter((gift) => giftPhase(gift) !== "backlog"),
+    ...S.greetings,
+  ]
     .filter(
       (record) =>
         record.deadline && !["Given", "Posted"].includes(record.status),
@@ -221,11 +224,14 @@ function spending() {
     <p>Actual ${money(sum(combined, "actual"))} · Committed ${money(sum(combined, "committed"))}</p>
     <p>Estimated on shortlisted gifts ${money(
       sum(
-        S.gifts.filter((gift) => gift.status === "Shortlisted"),
+        S.gifts.filter(
+          (gift) =>
+            giftPhase(gift) === "proposed" && gift.status === "Shortlisted",
+        ),
         "estimate",
       ),
     )}</p>
-    <p>Outstanding gifts to order or make · ${S.gifts.filter((gift) => gift.status === "Decided").length}</p>`)}
+    <p>Outstanding gifts to order or make · ${S.gifts.filter((gift) => giftPhase(gift) === "proposed" && gift.status === "Decided").length}</p>`)}
     ${S.occasions
       .map((occasion) => {
         const records = combined.filter(
