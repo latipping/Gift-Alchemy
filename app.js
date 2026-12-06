@@ -52,8 +52,7 @@ function go(p) {
   page = p;
   render();
   window.scrollTo(0, 0);
-  if (p === "Settings" && !modelLoadState && sessionStorage.getItem("gaKey"))
-    loadModels();
+  if (p === "Settings" && !modelLoadState && savedAIKey()) loadModels();
 }
 function personName(id) {
   return S.people.find((p) => p.id === id)?.name || "Unknown";
