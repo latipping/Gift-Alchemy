@@ -179,6 +179,8 @@ function render() {
       {
         Home: home,
         People: people,
+        Profile: profilePage,
+        "Deck progress": deckProgressPage,
         Discover: discover,
         Presents: () => records(false),
         "Greeting cards": () => records(true),
@@ -221,7 +223,7 @@ function home() {
 }
 function people() {
   return (
-    `<h2>People & groups</h2><div class="row">${btn("+ Person", "editPerson()")}${btn("+ Group", "editGroup()", "secondary")}</div>` +
+    `<h2>People & groups</h2><div class="row">${btn("+ Person", "editPerson()")}${btn("+ Group", "editGroup()", "secondary")}${btn("Deck progress", "go('Deck progress')", "secondary")}</div>` +
     S.people
       .map((p) =>
         panel(
@@ -309,30 +311,185 @@ function editGroup(id) {
 function target() {
   return [...S.people, ...S.groups].find((x) => x.id === person);
 }
+let profileId;
+
 function showProfile(id) {
-  let p = [...S.people, ...S.groups].find((x) => x.id === id);
-  modal(
-    "Profile: " + esc(p.name),
-    S.decks
-      .map(
-        (d) =>
-          `<h3>${esc(d.name)}</h3>` +
-          d.cards
-            .filter((c) => p.ratings?.[c.id])
-            .map(
-              (c) =>
-                `<p>${esc(c.text)} · ${esc(p.ratings[c.id])} ${esc(p.details?.[c.id] || "")}</p>`,
-            )
-            .join(""),
-      )
-      .join("") +
-      S.gifts
-        .filter((g) => g.recipients.includes(id))
-        .map((g) => `<p>Gift: ${esc(g.name)} · ${esc(g.status)}</p>`)
-        .join(""),
-    () => {},
-  );
+  profileId = id;
+  go("Profile");
 }
+
+function profileCardGroups(profile, answers, headingLevel = "h3") {
+  return S.decks
+    .map((deck) => {
+      const cards = deck.cards.filter(
+        (card) =>
+          (!card.owner || card.owner === profile.id) &&
+          answers.includes(profile.ratings?.[card.id]),
+      );
+      if (!cards.length) return "";
+      return `<section class="profile-card-group"><${headingLevel}>${esc(deck.name)}</${headingLevel}>
+      <ul class="profile-card-list">${cards
+        .map((card) => {
+          const answer = profile.ratings[card.id];
+          const label =
+            answer === "B" && card.alt
+              ? card.alt
+              : answer === "both" && card.alt
+                ? `${card.text} or ${card.alt}`
+                : card.text;
+          const note = profile.details?.[card.id];
+          return `<li><span class="profile-card-label">${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</li>`;
+        })
+        .join("")}</ul>
+    </section>`;
+    })
+    .join("");
+}
+
+function profilePage() {
+  const profile = S.people.find((item) => item.id === profileId);
+  if (!profile) return people();
+  const facts = [
+    ["Birthday", displayProfileDate(profile.birthday)],
+    ["Anniversary", displayProfileDate(profile.anniversary)],
+    [
+      "Gift budget",
+      profile.budget !== "" && profile.budget != null
+        ? money(profile.budget)
+        : "",
+    ],
+  ].filter(([, value]) => value);
+  const notes = [
+    ["Observations", profile.notes],
+    ["Things they want", profile.wants],
+    ["Favourite shops and styles", profile.shops],
+  ].filter(([, value]) => value);
+  const practical = [
+    ["Sizes and useful details", profile.sizes],
+    ["Address", profile.address],
+  ].filter(([, value]) => value);
+  const confirmed = profileCardGroups(profile, ["yes", "A", "B", "both"]);
+  const tentative = profileCardGroups(profile, ["maybe"], "h4");
+  const excluded = profileCardGroups(profile, ["exclude"], "h4");
+  const gifts = S.gifts.filter((gift) => gift.recipients.includes(profile.id));
+  const fields = (entries) =>
+    entries
+      .map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`)
+      .join("");
+
+  return `<section class="profile-overview">
+    ${btn("Back to People", "go('People')", "secondary")}
+    <h2>${esc(profile.name)}</h2>
+    ${profile.relationship ? `<p class="profile-relationship">${esc(profile.relationship)}</p>` : ""}
+    ${facts.length ? `<dl class="profile-facts">${fields(facts)}</dl>` : ""}
+    <div class="row">${btn("Edit profile", `editPerson('${profile.id}')`, "secondary")}
+      ${btn("Discover", `chooseDiscovery('person','${profile.id}')`)}</div>
+  </section>
+  ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
+  ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
+  ${profileDeckProgress(profile)}
+  ${tentative ? `<details class="panel"><summary>Possible interests</summary>${tentative}</details>` : ""}
+  ${
+    excluded || profile.avoid
+      ? `<details class="panel"><summary>Things they own or would avoid</summary>
+    ${profile.avoid ? `<p class="profile-note">${esc(profile.avoid)}</p>` : ""}${excluded}</details>`
+      : ""
+  }
+  ${practical.length ? `<details class="panel"><summary>Practical details</summary><dl class="profile-notes">${fields(practical)}</dl></details>` : ""}
+  ${
+    gifts.length
+      ? `<details class="panel"><summary>Gifts (${gifts.length})</summary>
+    <ul class="profile-gifts">${gifts
+      .map(
+        (
+          gift,
+        ) => `<li class="row"><span>${esc(gift.name)}<small>${esc(gift.status)}</small></span>
+      ${btn("Edit", `editRecord(false,'${gift.id}')`, "secondary")}</li>`,
+      )
+      .join("")}</ul></details>`
+      : ""
+  }`;
+}
+function progressSummary(decks) {
+  return `<span>${decks.filter((item) => item.quickDone).length}/${decks.length} Quick complete</span>
+    <span>${decks.filter((item) => item.complete).length}/${decks.length} decks complete</span>`;
+}
+
+function progressDeckList(profile, decks) {
+  return `<ul class="progress-decks">${decks
+    .map((item) => {
+      const {
+        deck,
+        reviewed,
+        total,
+        quickReviewed,
+        quickTotal,
+        quickDone,
+        complete,
+      } = item;
+      let status = "Not started";
+      if (complete) status = "✓ Deck complete";
+      else if (quickDone) status = "✓ Quick complete";
+      else if (reviewed > 0) status = "In progress";
+      return `<li>
+      <div class="progress-deck-heading"><strong>${esc(deck.name)}</strong><span class="progress-status ${quickDone || complete ? "progress-achieved" : ""}">${status}</span></div>
+      <progress value="${reviewed}" max="${total}" aria-label="${esc(deck.name)} cards reviewed"></progress>
+      <div class="progress-deck-heading"><small>Quick ${quickReviewed}/${quickTotal} · All cards ${reviewed}/${total}</small>
+      ${btn(complete ? "Review" : reviewed ? "Continue" : "Start", `openProgressDeck('${profile.id}','${deck.id}','${complete ? "full" : quickDone ? "smart" : "quick"}',${complete})`, "secondary")}</div>
+    </li>`;
+    })
+    .join("")}</ul>`;
+}
+
+function profileDeckProgress(profile) {
+  const decks = S.decks
+    .map((deck) => deckProgress(deck, profile))
+    .filter((item) => item.total);
+  return decks.length
+    ? `<details class="panel"><summary>Deck progress</summary>
+    <p class="progress-summary">${progressSummary(decks)}</p>${progressDeckList(profile, decks)}</details>`
+    : "";
+}
+
+function deckProgressPage() {
+  const people = S.people.map((profile) => ({
+    profile,
+    decks: S.decks
+      .map((deck) => deckProgress(deck, profile))
+      .filter((item) => item.total),
+  }));
+  const decks = people.flatMap((item) => item.decks);
+  return `${btn("Back to People", "go('People')", "secondary")}
+    <h2 class="progress-heading">Deck progress</h2>
+    ${
+      people.length
+        ? `
+      ${panel(`<h3>Across ${people.length} ${people.length === 1 ? "person" : "people"}</h3>
+        <p class="progress-summary">${progressSummary(decks)}</p>
+        <p>${decks.reduce((total, item) => total + item.reviewed, 0)} cards reviewed</p>
+        <small>Tracks profile answers, including Don’t know. Occasion-only answers are tracked in Discover.</small>`)}
+      <details class="panel"><summary>By deck</summary>
+        <ul class="progress-decks">${S.decks
+          .map((deck) => {
+            const eligible = decks.filter((item) => item.deck.id === deck.id);
+            return eligible.length
+              ? `<li><strong>${esc(deck.name)}</strong><p class="progress-summary">${progressSummary(eligible)}</p></li>`
+              : "";
+          })
+          .join("")}</ul></details>
+      ${people
+        .map(
+          ({ profile, decks: items }) => `<details class="panel">
+        <summary>${esc(profile.name)}</summary>
+        <p class="progress-summary">${progressSummary(items)}</p>
+        ${items.length ? progressDeckList(profile, items) : "<p>No cards are available for this person.</p>"}
+      </details>`,
+        )
+        .join("")}`
+        : "<p>Add a person to start tracking deck progress.</p>"
+    }`;
+}
+
 const giftStates = [
     "Idea",
     "Shortlisted",
@@ -646,7 +803,7 @@ function editCard(did, cid) {
     "Card",
     field("Text", "text", c.text) +
       field("Alternative (optional)", "alt", c.alt) +
-      `<label>Available to</label>${select("owner", [["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], c.owner || "")}<label>Parent interest (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
+      `<label>Available to</label>${select("owner", [["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], c.owner || "")}<label>Parent card (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
       (cid ? btn("Delete", `removeCard('${did}','${cid}')`, "danger") : ""),
     () => {
       if (!val("text").trim()) return false;
@@ -658,11 +815,21 @@ function editCard(did, cid) {
         alert("Change the deck format to allow alternatives.");
         return false;
       }
+      const parent = val("parent");
+      const parents = new Map(d.cards.map((card) => [card.id, card.parent]));
+      const seen = new Set([c.id]);
+      for (let ancestor = parent; ancestor; ancestor = parents.get(ancestor)) {
+        if (seen.has(ancestor)) {
+          alert("Choose a parent that is outside this card’s branch.");
+          return false;
+        }
+        seen.add(ancestor);
+      }
       Object.assign(c, {
         text: val("text"),
         alt: val("alt"),
         owner: val("owner"),
-        parent: val("parent"),
+        parent,
       });
       if (!cid) d.cards.push(c);
     },

@@ -2,7 +2,7 @@ function currentDeck() {
   return S.decks.find((item) => item.id === deck) ?? S.decks[0];
 }
 
-function restoreDiscovery() {
+function restoreDiscovery(reprioritise = false) {
   const selection = S.discovery.selection;
   person = [...S.people, ...S.groups].some(
     (item) => item.id === selection.person,
@@ -19,24 +19,42 @@ function restoreDiscovery() {
     : "quick";
   scope = selection.scope === "occasion" && occasion ? "occasion" : "profile";
   ideas = [];
-  if (target() && sortingSession()) refreshSort(sortingSession());
+  const session = target() && sortingSession();
+  if (session) {
+    if (reprioritise && mode === "smart") session.needsPriority = true;
+    refreshSort(session);
+  }
 }
 
 function chooseDiscovery(key, value) {
   if (key === "occasion") value = resolveOccasion(value);
-  if (
-    ["person", "occasion"].includes(key) &&
-    value !== (key === "person" ? person : occasion)
-  ) {
+  selectDiscovery({ person, occasion, deck, mode, scope, [key]: value });
+  save();
+  if (page === "Discover") render();
+  else go("Discover");
+}
+
+function selectDiscovery(selection) {
+  if (selection.person !== person || selection.occasion !== occasion) {
     giverConstraints = "";
     shareNotes = false;
     requestNumber++;
   }
-  S.discovery.selection = { person, occasion, deck, mode, scope, [key]: value };
-  restoreDiscovery();
-  save();
-  if (page === "Discover") render();
-  else go("Discover");
+  S.discovery.selection = selection;
+  restoreDiscovery(true);
+}
+
+function openProgressDeck(id, deckId, nextMode, review) {
+  selectDiscovery({
+    person: id,
+    deck: deckId,
+    mode: nextMode,
+    scope: "profile",
+    occasion: "",
+  });
+  page = "Discover";
+  startSort(review);
+  window.scrollTo(0, 0);
 }
 
 function ratings(write = false) {
@@ -82,21 +100,43 @@ function currentCard() {
   );
 }
 
-function cardApplies(card) {
+function cardApplies(card, recipient = target()) {
   return (
     !card.owner ||
-    card.owner === person ||
-    target()?.members?.includes(card.owner)
+    card.owner === recipient?.id ||
+    recipient?.members?.includes(card.owner)
   );
 }
 
+function applicableDeckCards(deck, recipient) {
+  return deck.cards.filter((card) => cardApplies(card, recipient));
+}
+
+function quickDeckCards(cards) {
+  const ids = new Set(cards.map((card) => card.id));
+  return cards.filter((card) => !ids.has(card.parent));
+}
+
 function eligibleCards() {
-  const d = currentDeck();
-  const applicable = d.cards.filter(cardApplies);
-  const ids = new Set(applicable.map((card) => card.id));
-  return mode === "quick"
-    ? applicable.filter((card) => !ids.has(card.parent))
-    : applicable;
+  const cards = applicableDeckCards(currentDeck(), target());
+  return mode === "quick" ? quickDeckCards(cards) : cards;
+}
+
+function deckProgress(deck, profile) {
+  const cards = applicableDeckCards(deck, profile);
+  const quick = quickDeckCards(cards);
+  const answered = (card) => Boolean(profile.ratings?.[card.id]);
+  const reviewed = cards.filter(answered).length;
+  const quickReviewed = quick.filter(answered).length;
+  return {
+    deck,
+    reviewed,
+    total: cards.length,
+    quickReviewed,
+    quickTotal: quick.length,
+    quickDone: quick.length > 0 && quickReviewed === quick.length,
+    complete: cards.length > 0 && reviewed === cards.length,
+  };
 }
 
 function interestWords(text) {
@@ -134,7 +174,7 @@ function prioritiseNext(session, cards, answers) {
   const byId = new Map(cards.map((card) => [card.id, card]));
   const score = (card) => {
     const parent = inherited[card.parent];
-    if (["yes", "maybe"].includes(parent)) return 3;
+    if (["yes", "maybe", "A", "B", "both"].includes(parent)) return 3;
     if (["no", "exclude"].includes(parent)) return -1;
     if (
       interestWords(card.text + " " + (card.alt ?? "")).some((word) =>
@@ -307,7 +347,9 @@ function sortingPanel() {
   const eligible = eligibleCards();
   const unreviewed = eligible.filter((card) => !answers[card.id]).length;
   const explanation = {
-    quick: "Broad cards only. Decks without subcategories include every card.",
+    quick: currentDeck().cards.some((card) => card.parent)
+      ? "Start with broad choices. Intelligent and Full include the more specific cards."
+      : "This deck has no parent cards yet. Add a parent when editing a card to shorten Quick mode.",
     smart:
       "All applicable cards, with related interests and ideas brought forward as you answer.",
     full: "All applicable cards in deck order.",
@@ -420,7 +462,7 @@ function cardChoice(d, card) {
 
 function availableChoices(d) {
   return d.cards
-    .filter(cardApplies)
+    .filter((card) => cardApplies(card))
     .map((card) => cardChoice(d, card))
     .filter(Boolean);
 }
@@ -536,7 +578,30 @@ function brainstormPanel() {
   const saved = S.discovery.saved
     .map((entry, index) => ({ ...entry, index }))
     .filter((entry) => entry.person === person && entry.occasion === occasion);
-  return panel(`<h3>Creative combinations</h3>
+  return `<section class="panel combination-panel" id="creativeCombinations"><h3>Creative combinations</h3>
+    <div class="row">${btn("Shuffle all", "shuffle()")}${btn("Save combination", "saveCombination()", "secondary")}</div>
+    <div class="combination-grid">${S.decks
+      .map(
+        (
+          d,
+        ) => `<article class="combination-card" style="--combination-colour:${d.color}">
+        <label class="inline-check combination-deck"><input type="checkbox"
+          ${state.enabled[d.id] !== false ? "checked" : ""}
+          onchange="configureStudio('enabled',this.checked,'${d.id}')"> ${esc(d.name)}</label>
+        ${
+          state.enabled[d.id] === false
+            ? ""
+            : `
+          <button class="combination-choice" aria-label="${esc("Choose " + d.name + ": " + (cards[d.id]?.text ?? "No card drawn"))}"
+            onclick="pickCard('${d.id}')">${esc(cards[d.id]?.text ?? "Choose a card")}</button>
+          <div class="combination-actions">
+            ${btn(state.locks[d.id] ? "Unlock" : "Lock", `configureStudio('locks',${!state.locks[d.id]},'${d.id}')`, "secondary")}
+            ${btn("Shuffle", `shuffle('${d.id}')`, "secondary")}
+          </div>`
+        }
+      </article>`,
+      )
+      .join("")}</div>
     ${
       target()?.members
         ? `<label>Group approach <select onchange="configureStudio('approach',this.value)">${opts(
@@ -551,25 +616,8 @@ function brainstormPanel() {
         : ""
     }
     <label class="inline-check"><input type="checkbox" ${state.explore ? "checked" : ""} onchange="configureStudio('explore',this.checked)"> Explore outside their usual preferences</label>
-    <div class="row">${btn("Shuffle all", "shuffle()")}${btn("Save combination", "saveCombination()", "secondary")}</div>
-    <div class="combination-grid">${S.decks
-      .map(
-        (d) => `<div class="tile" style="background:${d.color}">
-      <label class="inline-check"><input type="checkbox" ${state.enabled[d.id] !== false ? "checked" : ""} onchange="configureStudio('enabled',this.checked,'${d.id}')"> ${esc(d.name)}</label>
-      ${
-        state.enabled[d.id] === false
-          ? ""
-          : `<p>${esc(cards[d.id]?.text ?? "No card drawn")}</p><div class="row">
-        ${btn(state.locks[d.id] ? "Unlock" : "Lock", `configureStudio('locks',${!state.locks[d.id]},'${d.id}')`, "secondary")}
-        ${btn("Shuffle", `shuffle('${d.id}')`, "secondary")}
-        ${btn("Choose", `pickCard('${d.id}')`, "secondary")}
-      </div>`
-      }
-    </div>`,
-      )
-      .join("")}</div>
     ${saved.map((entry) => `<p>${esc(entry.name)} ${btn("Load", `loadCombination(${entry.index})`, "secondary")}</p>`).join("")}
-    ${btn("Save my idea", "editRecord(false,null,manualIdea())")}`);
+    ${btn("Save my idea", "editRecord(false,null,manualIdea())")}</section>`;
 }
 
 function manualIdea() {
@@ -594,6 +642,7 @@ function discover() {
     )}</select></label>
     <label>Occasion <select aria-label="Occasion" onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
     </div>
+    <p class="discover-jump"><a href="#creativeCombinations">Jump to creative combinations</a></p>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}
     ${brainstormPanel()}${aiPanel()}`;
 }

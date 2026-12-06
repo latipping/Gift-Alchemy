@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v10", "shell-browser-test-update"),
+          body.toString().replace("shell-v14", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -94,6 +94,53 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         name: "Legacy Example",
         ratings: { d0c0: "yes" },
       });
+      const profile = legacy.people[0];
+      legacy.people.push({
+        id: "legacy-other",
+        name: "Second example",
+        ratings: {},
+      });
+      legacy.decks.push({
+        id: "profile-fixture",
+        name: "Profile fixture",
+        color: "#dcd0eb",
+        cards: [
+          {
+            id: "fixture-a",
+            text: "Chosen first option",
+            alt: "Unchosen second option",
+          },
+          {
+            id: "fixture-b",
+            text: "Unchosen first option",
+            alt: "Chosen second option",
+          },
+          {
+            id: "fixture-both",
+            text: "Flexible first",
+            alt: "Flexible second",
+          },
+          { id: "fixture-no", text: "Discarded card" },
+          { id: "fixture-unknown", text: "Unanswered preference" },
+          { id: "fixture-maybe", text: "Tentative interest" },
+          { id: "fixture-exclude", text: "Hard exclusion" },
+          {
+            id: "fixture-private",
+            text: "Personal card",
+            owner: "legacy-other",
+          },
+        ],
+      });
+      Object.assign(profile.ratings, {
+        "fixture-a": "A",
+        "fixture-b": "B",
+        "fixture-both": "both",
+        "fixture-no": "no",
+        "fixture-unknown": "unknown",
+        "fixture-maybe": "maybe",
+        "fixture-exclude": "exclude",
+      });
+      profile.details = { "fixture-b": "Preference note" };
       localStorage.setItem("giftAlchemyV1", JSON.stringify(legacy));
     });
     await page.reload();
@@ -107,12 +154,94 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     );
     assert.equal((await snapshot()).schemaVersion, undefined);
     assert.deepEqual(
+      await page.evaluate(() => {
+        const existing = emptyState();
+        delete existing.decks[2].cards.find((card) => card.id === "d2c105")
+          .parent;
+        existing.decks[3].cards.find((card) => card.id === "d3c1").parent = "";
+        const loaded = migrateState(existing);
+        return [
+          loaded.decks[2].cards.find((card) => card.id === "d2c105").parent,
+          loaded.decks[3].cards.find((card) => card.id === "d3c1").parent,
+        ];
+      }),
+      ["d2c0", ""],
+    );
+    assert.deepEqual(
       await page.evaluate(() => [
         S.decks.some((deck) => deck.id === "d5"),
         S.retiredWrappingDeck.cards[0].text,
       ]),
       [false, "Custom wrapping card"],
     );
+    await nav("People");
+    await btn("Profile");
+    await page.getByRole("heading", { name: "Legacy Example" }).waitFor();
+    for (const selected of [
+      "Chosen first option",
+      "Chosen second option",
+      "Flexible first or Flexible second",
+      "Preference note",
+    ]) {
+      await page.getByText(selected, { exact: true }).waitFor();
+    }
+    for (const hidden of [
+      "Discarded card",
+      "Unanswered preference",
+      "Unchosen first option",
+      "Unchosen second option",
+    ]) {
+      assert.equal(await page.getByText(hidden, { exact: true }).count(), 0);
+    }
+    assert.equal(
+      await page.getByText("Tentative interest", { exact: true }).isVisible(),
+      false,
+    );
+    assert.equal(
+      await page.getByText("Hard exclusion", { exact: true }).isVisible(),
+      false,
+    );
+    await page.getByText("Possible interests", { exact: true }).click();
+    await page.getByText("Tentative interest", { exact: true }).waitFor();
+    await page
+      .getByText("Things they own or would avoid", { exact: true })
+      .click();
+    await page.getByText("Hard exclusion", { exact: true }).waitFor();
+    await page.getByText("Deck progress", { exact: true }).click();
+    const profileProgress = page
+      .locator("details")
+      .filter({ has: page.getByText("Deck progress", { exact: true }) });
+    await profileProgress
+      .getByText("1/6 decks complete", { exact: true })
+      .waitFor();
+    await btn("Back to People");
+    await btn("Deck progress");
+    await page.getByRole("heading", { name: "Across 2 people" }).waitFor();
+    await page.getByText("1/12 decks complete", { exact: true }).waitFor();
+    await page.getByText("8 cards reviewed", { exact: true }).waitFor();
+    await page.getByText("Second example", { exact: true }).click();
+    const otherProgress = page
+      .locator("details")
+      .filter({ has: page.getByText("Second example", { exact: true }) });
+    const preferences = otherProgress
+      .locator("li")
+      .filter({ hasText: "Gift preferences" });
+    await preferences
+      .getByRole("button", { name: "Start", exact: true })
+      .click();
+    assert.equal(
+      await page.getByLabel("Deck", { exact: true }).inputValue(),
+      "d1",
+    );
+    assert.equal(
+      await page.locator("#sortPanel select").nth(1).inputValue(),
+      "quick",
+    );
+    await btn("Either / both");
+    await nav("People");
+    await btn("Deck progress");
+    await page.getByText("9 cards reviewed", { exact: true }).waitFor();
+
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");
@@ -309,18 +438,24 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.ok(
       counts.every(
         ([quick, intelligent, full]) =>
-          quick <= intelligent && intelligent === full,
+          quick < intelligent && intelligent === full,
       ),
     );
-    assert.deepEqual(counts[2], [110, 110, 110]);
+    assert.deepEqual(counts.slice(1), [
+      [8, 20, 20],
+      [21, 110, 110],
+      [15, 69, 69],
+      [8, 27, 27],
+    ]);
     await page.locator("#sortPanel select").first().selectOption("d2");
     await btn("Start / resume");
     const firstShopCard = await cardHeading();
     await btn("Maybe");
+    assert.equal(await page.evaluate(() => currentCard().parent), "d2c0");
     await sortMode.selectOption("quick");
     await btn("Start / resume");
     assert.notEqual(await cardHeading(), firstShopCard);
-    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await page.getByText("21 applicable · 20 unanswered").waitFor();
     await sortMode.selectOption("smart");
     await page.getByText("110 applicable · 109 unanswered").waitFor();
     await btn("Review choices");
@@ -332,6 +467,40 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Either / both");
     await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
     await btn("Shuffle all");
+    await page
+      .getByRole("link", { name: "Jump to creative combinations" })
+      .click();
+    for (const [width, columns] of [
+      [320, 2],
+      [375, 2],
+      [800, 3],
+    ]) {
+      await page.setViewportSize({ width, height: 812 });
+      const layout = await page
+        .locator(".combination-grid")
+        .evaluate((grid) => ({
+          columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+          cards: grid.childElementCount,
+          controlsFit: Array.from(grid.querySelectorAll("button")).every(
+            (button) =>
+              button.getBoundingClientRect().height >= 44 &&
+              button.scrollWidth <= button.clientWidth,
+          ),
+          pageFits: document.documentElement.scrollWidth <= innerWidth,
+        }));
+      assert.deepEqual(layout, {
+        columns,
+        cards: 5,
+        controlsFit: true,
+        pageFits: true,
+      });
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page
+      .getByRole("button", { name: /^Choose Interests and hobbies:/ })
+      .click();
+    await page.locator("#combinationCard").waitFor();
+    await modalBtn("Cancel");
     await btn("Lock");
     const combo = () => page.evaluate(() => structuredClone(studio().cards));
     const drawn = await combo();
