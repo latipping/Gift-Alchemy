@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v5", "shell-browser-test-update"),
+          body.toString().replace("shell-v6", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -147,15 +147,47 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
       "2027-07-12",
     );
+    await page.clock.setFixedTime(new Date(2027, 11, 1, 12));
+    await nav("Presents");
+    await btn("+ Add");
+    await page.locator("#occ").selectOption("christmas:2027");
+    await modalBtn("Cancel");
+    assert.equal((await snapshot()).occasions.length, 0);
+    await nav("Discover");
+    await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption("christmas:2027");
+    const christmas = (await snapshot()).occasions[0].id;
+    assert.equal(
+      await page
+        .locator("#main")
+        .getByLabel("Occasion", { exact: true })
+        .inputValue(),
+      christmas,
+    );
+    assert.equal((await snapshot()).occasions[0].date, "2027-12-25");
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption("");
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption(christmas);
+    assert.equal((await snapshot()).occasions.length, 1);
+    await page
+      .locator("#main")
+      .getByLabel("Occasion", { exact: true })
+      .selectOption("");
     await nav("Home");
     await page.getByRole("button", { name: /Occasions/ }).click();
-    await btn("+ Occasion");
-    await fill("name", "Christmas 2027");
-    await fill("date", "2027-12-25");
+    await btn("Open plan");
+    await page.getByRole("heading", { name: "Christmas 2027" }).waitFor();
+    await btn("Edit occasion");
     await fill("budget", "100");
     await modalBtn("Save");
-    await page.getByRole("heading", { name: "Christmas 2027" }).waitFor();
-    const christmas = (await snapshot()).occasions[0].id;
     await btn("+ Present");
     assert.equal(await page.locator("#occ").inputValue(), christmas);
     await fill("name", "Example Christmas present");

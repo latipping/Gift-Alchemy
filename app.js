@@ -117,12 +117,43 @@ function selected() {
     (x) => x.value,
   );
 }
-function occOpts() {
+function christmasPlan(year) {
+  return S.occasions.find(
+    (o) =>
+      o.date &&
+      (o.recurring ? annualDate(o.date, year) : o.date) === `${year}-12-25` &&
+      /^Christmas(?: day)?(?: \d{4})?$/i.test(o.name.trim()),
+  );
+}
+
+function resolveOccasion(value) {
+  const match = /^christmas:(\d{4})$/.exec(value);
+  if (!match) return value;
+  const year = Number(match[1]);
+  const existing = christmasPlan(year);
+  if (existing) return existing.id;
+  const plan = {
+    id: uid(),
+    name: `Christmas ${year}`,
+    date: `${year}-12-25`,
+    recurring: false,
+  };
+  S.occasions.push(plan);
+  return plan.id;
+}
+
+function occOpts(includeChristmas = true) {
+  const now = new Date();
+  const year =
+    now.getFullYear() + (now.getMonth() === 11 && now.getDate() > 25 ? 1 : 0);
   return [
     ["", "No specific occasion"],
+    ...(includeChristmas && !christmasPlan(year)
+      ? [[`christmas:${year}`, `Christmas ${year} (25/12/${year})`]]
+      : []),
     ...S.occasions.map((o) => [
       o.id,
-      o.name + " " + displayProfileDate(o.date),
+      o.name + (o.date ? " " + displayProfileDate(o.date) : ""),
     ]),
   ];
 }
@@ -324,7 +355,7 @@ let filterOcc = "";
 function records(greeting) {
   let a = greeting ? S.greetings : S.gifts;
   return (
-    `<h2>${greeting ? "Greeting cards" : "Presents"}</h2><div class="row">${btn("+ Add", `editRecord(${greeting})`)}${btn("Occasions", "go('Occasions')", "secondary")}</div><label>Filter occasion</label><select onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts().slice(1)], filterOcc)}</select>` +
+    `<h2>${greeting ? "Greeting cards" : "Presents"}</h2><div class="row">${btn("+ Add", `editRecord(${greeting})`)}${btn("Occasions", "go('Occasions')", "secondary")}</div><label>Filter occasion</label><select onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts(false).slice(1)], filterOcc)}</select>` +
     a
       .filter((g) => !filterOcc || g.occasion === filterOcc)
       .map((gift) => recordCard(gift, greeting))
@@ -407,7 +438,7 @@ function editRecord(b, id, idea, planId = "") {
       Object.assign(g, {
         name: val("name"),
         recipients: selected(),
-        occasion: val("occ"),
+        occasion: resolveOccasion(val("occ")),
         status: val("status"),
         method: val("method"),
         estimate: val("estimate"),
@@ -442,14 +473,8 @@ function dateRows(year = new Date().getFullYear()) {
       date: o.recurring ? annualDate(o.date, year) : o.date,
       occasionId: o.id,
     }));
-  if (
-    !rows.some(
-      (row) =>
-        row.date === christmas &&
-        /^Christmas(?: day)?(?: \d{4})?$/i.test(row.name.trim()),
-    )
-  ) {
-    rows.push({ name: "Christmas", date: christmas });
+  if (!christmasPlan(year)) {
+    rows.push({ name: "Christmas", date: christmas, christmasYear: year });
   }
   for (const profile of S.people) {
     for (const [field, label] of [

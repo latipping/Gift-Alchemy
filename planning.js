@@ -89,7 +89,18 @@ function eventPeople() {
     <h2>${esc(row.name)}</h2><p>${esc(displayProfileDate(row.date))}</p>
     <h3>People</h3>
     ${eventRecipientButtons(row, "Event people") || "<p>No people are linked to this event yet.</p>"}
-    ${row.occasionId ? `<p>${btn("Open occasion plan", `openOccasion('${row.occasionId}')`)}</p>` : ""}`;
+    ${
+      row.occasionId
+        ? `<p>${btn("Open occasion plan", `openOccasion('${row.occasionId}')`)}</p>`
+        : row.christmasYear
+          ? `<p>${btn("Start Christmas plan", `openChristmasPlan(${row.christmasYear})`)}</p>`
+          : ""
+    }`;
+}
+
+function openChristmasPlan(year) {
+  const id = resolveOccasion(`christmas:${year}`);
+  if (save()) openOccasion(id);
 }
 
 function openEventPerson(id, row, backPage) {
