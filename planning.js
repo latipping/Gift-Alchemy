@@ -181,27 +181,38 @@ function printCalendar() {
         format === "monthly"
           ? [month]
           : Array.from({ length: 12 }, (_, index) => index + 1);
-      $("print").innerHTML =
-        `<h1>${format === "perpetual" ? "Birthdays and anniversaries" : "Gift Alchemy · " + year}</h1>
-      <div class="print-calendar">${months
-        .map(
-          (
-            value,
-          ) => `<section><h2>${new Date(year, value - 1).toLocaleString("en-GB", { month: "long" })}</h2>
-      ${
-        rows
-          .filter((row) => Number(row.date.slice(5, 7)) === value)
+      const title =
+        format === "perpetual"
+          ? "Birthdays and anniversaries"
+          : "Gift Alchemy · " + year;
+      const content = months.map((value) => ({
+        name: new Date(year, value - 1).toLocaleString("en-GB", {
+          month: "long",
+        }),
+        items: rows
+          .filter(
+            (row) =>
+              Number(row.date.slice(5, 7)) === value &&
+              (format === "perpetual" || Number(row.date.slice(0, 4)) === year),
+          )
           .sort((a, b) => a.date.localeCompare(b.date))
-          .map((row) => `<p>${esc(row.date.slice(8))} · ${esc(row.name)}</p>`)
-          .join("") || "<p>—</p>"
-      }</section>`,
+          .map((row) => row.date.slice(8) + " · " + row.name),
+      }));
+      const html = `<h1>${esc(title)}</h1><div class="print-calendar">${content
+        .map(
+          (month) =>
+            `<section><h2>${esc(month.name)}</h2>${month.items.map((item) => `<p>${esc(item)}</p>`).join("") || "<p>—</p>"}</section>`,
         )
         .join("")}</div>`;
-      $("modal").close();
-      setTimeout(() => window.print(), 0);
+      openPrintPreview(
+        "Calendar",
+        html,
+        calendarPrintPages(title, content),
+        "Print on A4, or download the PDF to print from Files.",
+      );
       return false;
     },
-    "Print",
+    "Preview",
   );
 }
 

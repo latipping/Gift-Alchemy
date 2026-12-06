@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v22", "shell-browser-test-update"),
+          body.toString().replace("shell-v23", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -850,14 +850,35 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("checkbox", { name: "Test A / Test B" }).check();
     await modalBtn("Print checked");
     await page.evaluate(() => {
-      window.print = () => {};
+      window.printCalls = 0;
+      window.print = () => {
+        window.printCalls++;
+      };
     });
-    await modalBtn("Print");
+    await modalBtn("Preview");
+    await page
+      .getByRole("heading", { name: "Discovery cards", exact: true })
+      .waitFor();
+    assert.equal(await page.evaluate(() => window.printCalls), 0);
     assert.equal(await page.locator("#print .sheet").count(), 2);
     assert.equal(
       await page.locator(".print-back").evaluate((el) => el.style.gridColumn),
       "3",
     );
+    await btn("Next page");
+    await page.getByText("Page 2 of 2", { exact: true }).waitFor();
+    const cardDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download PDF" }).click();
+    const downloadedCards = (
+      await readFile(await (await cardDownload).path())
+    ).toString("latin1");
+    assert.match(downloadedCards, /^%PDF-1.4/);
+    assert.match(downloadedCards, /\/Count 2\b/);
+    assert.match(downloadedCards, /\/MediaBox \[0 0 595\.28 841\.89\]/);
+    const xrefOffset = Number(/startxref\n(\d+)/.exec(downloadedCards)[1]);
+    assert.equal(downloadedCards.slice(xrefOffset, xrefOffset + 4), "xref");
+    await btn("Print");
+    assert.equal(await page.evaluate(() => window.printCalls), 1);
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.locator("nav").isVisible(), false);
     const pdf = await page.pdf({
@@ -867,6 +888,26 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.match(pdf.toString("latin1"), /\/Count 2\b/);
     assert.match(pdf.toString("latin1"), /\/MediaBox \[0 0 (595|594)\./);
     await page.emulateMedia({ media: "screen" });
+    await btn("Close preview");
+    await nav("Home");
+    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
+    await context.setOffline(true);
+    await btn("Print calendar");
+    await page.locator("#calendarFormat").selectOption("perpetual");
+    await modalBtn("Preview");
+    await page
+      .getByRole("heading", { name: "Calendar", exact: true })
+      .waitFor();
+    const calendarDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download PDF" }).click();
+    assert.match(
+      (await readFile(await (await calendarDownload).path())).toString(
+        "latin1",
+      ),
+      /\/Count [1-9]/,
+    );
+    await btn("Close preview");
+    await context.setOffline(false);
 
     await btn("Settings");
     await page.route("https://api.openai.com/v1/models", async (route) => {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adds A4 print previews and offline PDF downloads for discovery cards and calendars, including aligned duplex card backs.
 - Imports a selected address from a contact card or supported contact picker and lets greeting cards reuse the saved address.
 - Limits birthday occasions in Discover to the person selected and clears the choice when you switch recipients.
 - Sorts people alphabetically by displayed name in lists, pickers and occasion checklists.

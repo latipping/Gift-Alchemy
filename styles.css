@@ -872,3 +872,27 @@ details .profile-card-group {
   text-align: left;
   white-space: pre-wrap;
 }
+
+.print-preview-page {
+  display: block;
+  width: min(100%, 600px);
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid #d9ddd4;
+  background: white;
+}
+.print-controls > span {
+  flex: 0 0 auto;
+}
+.print-download:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #e6e9df;
+  text-decoration: none;
+}
+#printStatus:empty {
+  display: none;
+}

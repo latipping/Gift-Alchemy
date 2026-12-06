@@ -52,6 +52,7 @@ function go(p) {
   page = p;
   render();
   window.scrollTo(0, 0);
+  if (p === "Print preview") refreshPrintPreview();
   if (p === "Settings" && !modelLoadState && savedAIKey()) loadModels();
 }
 const nameOrder = new Intl.Collator("en-GB", {
@@ -262,6 +263,7 @@ function render() {
         Discover: discover,
         Presents: () => records(false),
         "Yearly presents": yearlyGiftsPage,
+        "Print preview": printPreview,
         "Greeting cards": () => records(true),
         Calendar: calendar,
         "Event people": eventPeople,
