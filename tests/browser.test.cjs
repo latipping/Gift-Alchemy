@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v12", "shell-browser-test-update"),
+          body.toString().replace("shell-v13", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -95,6 +95,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         ratings: { d0c0: "yes" },
       });
       const profile = legacy.people[0];
+      legacy.people.push({
+        id: "legacy-other",
+        name: "Second example",
+        ratings: {},
+      });
       legacy.decks.push({
         id: "profile-fixture",
         name: "Profile fixture",
@@ -119,6 +124,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
           { id: "fixture-unknown", text: "Unanswered preference" },
           { id: "fixture-maybe", text: "Tentative interest" },
           { id: "fixture-exclude", text: "Hard exclusion" },
+          {
+            id: "fixture-private",
+            text: "Personal card",
+            owner: "legacy-other",
+          },
         ],
       });
       Object.assign(profile.ratings, {
@@ -197,6 +207,41 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByText("Things they own or would avoid", { exact: true })
       .click();
     await page.getByText("Hard exclusion", { exact: true }).waitFor();
+    await page.getByText("Deck progress", { exact: true }).click();
+    const profileProgress = page
+      .locator("details")
+      .filter({ has: page.getByText("Deck progress", { exact: true }) });
+    await profileProgress
+      .getByText("1/6 decks complete", { exact: true })
+      .waitFor();
+    await btn("Back to People");
+    await btn("Deck progress");
+    await page.getByRole("heading", { name: "Across 2 people" }).waitFor();
+    await page.getByText("1/12 decks complete", { exact: true }).waitFor();
+    await page.getByText("8 cards reviewed", { exact: true }).waitFor();
+    await page.getByText("Second example", { exact: true }).click();
+    const otherProgress = page
+      .locator("details")
+      .filter({ has: page.getByText("Second example", { exact: true }) });
+    const preferences = otherProgress
+      .locator("li")
+      .filter({ hasText: "Gift preferences" });
+    await preferences
+      .getByRole("button", { name: "Start", exact: true })
+      .click();
+    assert.equal(
+      await page.getByLabel("Deck", { exact: true }).inputValue(),
+      "d1",
+    );
+    assert.equal(
+      await page.locator("#sortPanel select").nth(1).inputValue(),
+      "quick",
+    );
+    await btn("Either / both");
+    await nav("People");
+    await btn("Deck progress");
+    await page.getByText("9 cards reviewed", { exact: true }).waitFor();
+
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");
