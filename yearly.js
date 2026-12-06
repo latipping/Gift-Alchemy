@@ -1,7 +1,7 @@
 function yearlySchedules() {
   return [
     ["christmas", "Christmas"],
-    ...S.people.flatMap((profile) =>
+    ...alphabetical(S.people).flatMap((profile) =>
       Object.entries(profileOccasionLabels)
         .filter(([field]) => profile[field])
         .map(([field, label]) => [

@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v19", "shell-browser-test-update"),
+          body.toString().replace("shell-v20", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -258,7 +258,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");
-    for (const name of ["Alex Example", "Jamie Example", "Temporary Person"]) {
+    for (const name of ["Temporary Person", "Alex Example", "Jamie Example"]) {
       await btn("+ Person");
       await fill("name", name);
       if (name.startsWith("Alex")) {
@@ -267,6 +267,20 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       }
       await modalBtn("Save");
     }
+    assert.deepEqual(await page.locator("main .panel h3").allTextContents(), [
+      "Alex Example",
+      "Jamie Example",
+      "Temporary Person",
+    ]);
+    await btn("+ Group");
+    assert.deepEqual(
+      await page
+        .locator("dialog .recipient-check")
+        .allTextContents()
+        .then((labels) => labels.map((label) => label.trim())),
+      ["Alex Example", "Jamie Example", "Temporary Person"],
+    );
+    await modalBtn("Cancel");
     await btn("Edit");
     await fill("rel", "Friend");
     await modalBtn("Save");
