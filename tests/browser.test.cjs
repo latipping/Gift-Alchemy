@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v11", "shell-browser-test-update"),
+          body.toString().replace("shell-v12", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -143,6 +143,20 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       [2, "yes", "d0c0"],
     );
     assert.equal((await snapshot()).schemaVersion, undefined);
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const existing = emptyState();
+        delete existing.decks[2].cards.find((card) => card.id === "d2c105")
+          .parent;
+        existing.decks[3].cards.find((card) => card.id === "d3c1").parent = "";
+        const loaded = migrateState(existing);
+        return [
+          loaded.decks[2].cards.find((card) => card.id === "d2c105").parent,
+          loaded.decks[3].cards.find((card) => card.id === "d3c1").parent,
+        ];
+      }),
+      ["d2c0", ""],
+    );
     assert.deepEqual(
       await page.evaluate(() => [
         S.decks.some((deck) => deck.id === "d5"),
@@ -379,18 +393,24 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.ok(
       counts.every(
         ([quick, intelligent, full]) =>
-          quick <= intelligent && intelligent === full,
+          quick < intelligent && intelligent === full,
       ),
     );
-    assert.deepEqual(counts[2], [110, 110, 110]);
+    assert.deepEqual(counts.slice(1), [
+      [8, 20, 20],
+      [21, 110, 110],
+      [15, 69, 69],
+      [8, 27, 27],
+    ]);
     await page.locator("#sortPanel select").first().selectOption("d2");
     await btn("Start / resume");
     const firstShopCard = await cardHeading();
     await btn("Maybe");
+    assert.equal(await page.evaluate(() => currentCard().parent), "d2c0");
     await sortMode.selectOption("quick");
     await btn("Start / resume");
     assert.notEqual(await cardHeading(), firstShopCard);
-    await page.getByText("110 applicable · 109 unanswered").waitFor();
+    await page.getByText("21 applicable · 20 unanswered").waitFor();
     await sortMode.selectOption("smart");
     await page.getByText("110 applicable · 109 unanswered").waitFor();
     await btn("Review choices");

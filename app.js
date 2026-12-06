@@ -721,7 +721,7 @@ function editCard(did, cid) {
     "Card",
     field("Text", "text", c.text) +
       field("Alternative (optional)", "alt", c.alt) +
-      `<label>Available to</label>${select("owner", [["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], c.owner || "")}<label>Parent interest (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
+      `<label>Available to</label>${select("owner", [["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], c.owner || "")}<label>Parent card (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
       (cid ? btn("Delete", `removeCard('${did}','${cid}')`, "danger") : ""),
     () => {
       if (!val("text").trim()) return false;
@@ -733,11 +733,21 @@ function editCard(did, cid) {
         alert("Change the deck format to allow alternatives.");
         return false;
       }
+      const parent = val("parent");
+      const parents = new Map(d.cards.map((card) => [card.id, card.parent]));
+      const seen = new Set([c.id]);
+      for (let ancestor = parent; ancestor; ancestor = parents.get(ancestor)) {
+        if (seen.has(ancestor)) {
+          alert("Choose a parent that is outside this card’s branch.");
+          return false;
+        }
+        seen.add(ancestor);
+      }
       Object.assign(c, {
         text: val("text"),
         alt: val("alt"),
         owner: val("owner"),
-        parent: val("parent"),
+        parent,
       });
       if (!cid) d.cards.push(c);
     },

@@ -2,7 +2,7 @@ function currentDeck() {
   return S.decks.find((item) => item.id === deck) ?? S.decks[0];
 }
 
-function restoreDiscovery() {
+function restoreDiscovery(reprioritise = false) {
   const selection = S.discovery.selection;
   person = [...S.people, ...S.groups].some(
     (item) => item.id === selection.person,
@@ -19,7 +19,11 @@ function restoreDiscovery() {
     : "quick";
   scope = selection.scope === "occasion" && occasion ? "occasion" : "profile";
   ideas = [];
-  if (target() && sortingSession()) refreshSort(sortingSession());
+  const session = target() && sortingSession();
+  if (session) {
+    if (reprioritise && mode === "smart") session.needsPriority = true;
+    refreshSort(session);
+  }
 }
 
 function chooseDiscovery(key, value) {
@@ -33,7 +37,7 @@ function chooseDiscovery(key, value) {
     requestNumber++;
   }
   S.discovery.selection = { person, occasion, deck, mode, scope, [key]: value };
-  restoreDiscovery();
+  restoreDiscovery(true);
   save();
   if (page === "Discover") render();
   else go("Discover");
@@ -134,7 +138,7 @@ function prioritiseNext(session, cards, answers) {
   const byId = new Map(cards.map((card) => [card.id, card]));
   const score = (card) => {
     const parent = inherited[card.parent];
-    if (["yes", "maybe"].includes(parent)) return 3;
+    if (["yes", "maybe", "A", "B", "both"].includes(parent)) return 3;
     if (["no", "exclude"].includes(parent)) return -1;
     if (
       interestWords(card.text + " " + (card.alt ?? "")).some((word) =>
@@ -307,7 +311,9 @@ function sortingPanel() {
   const eligible = eligibleCards();
   const unreviewed = eligible.filter((card) => !answers[card.id]).length;
   const explanation = {
-    quick: "Broad cards only. Decks without subcategories include every card.",
+    quick: currentDeck().cards.some((card) => card.parent)
+      ? "Start with broad choices. Intelligent and Full include the more specific cards."
+      : "This deck has no parent cards yet. Add a parent when editing a card to shorten Quick mode.",
     smart:
       "All applicable cards, with related interests and ideas brought forward as you answer.",
     full: "All applicable cards in deck order.",
