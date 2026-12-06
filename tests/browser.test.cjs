@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v15", "shell-browser-test-update"),
+          body.toString().replace("shell-v16", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -901,6 +901,31 @@ test("release workflows at a GitHub Pages project subpath", async () => {
 
     await context.setOffline(true);
     await page.reload();
+    assert.deepEqual(
+      await page.evaluate(async () => {
+        const manifest = await (await fetch("manifest.json")).json();
+        const paths = [
+          document.querySelector('link[rel="icon"]').href,
+          document.querySelector('link[rel="apple-touch-icon"]').href,
+          ...manifest.icons.map((icon) => icon.src),
+        ];
+        return Promise.all(
+          paths.map(async (path) => {
+            const response = await fetch(path);
+            const icon = await createImageBitmap(await response.blob());
+            const dimensions = [icon.width, icon.height];
+            icon.close();
+            return dimensions;
+          }),
+        );
+      }),
+      [
+        [32, 32],
+        [180, 180],
+        [192, 192],
+        [512, 512],
+      ],
+    );
     await nav("Presents");
     await page.getByRole("button", { name: /Gift history/ }).click();
     assert.match(await page.locator("main").innerText(), /Joint example gift/);
