@@ -823,12 +823,14 @@ const SEED = [
       {
         "id": "d1c6",
         "text": "Use-specific",
-        "alt": "versatile"
+        "alt": "versatile",
+        "parent": "d1c15"
       },
       {
         "id": "d1c7",
         "text": "One-time",
-        "alt": "ongoing"
+        "alt": "ongoing",
+        "parent": "d1c0"
       },
       {
         "id": "d1c8",
@@ -838,32 +840,38 @@ const SEED = [
       {
         "id": "d1c9",
         "text": "Customized",
-        "alt": "non-customised"
+        "alt": "non-customised",
+        "parent": "d1c1"
       },
       {
         "id": "d1c10",
         "text": "Physical",
-        "alt": "digital"
+        "alt": "digital",
+        "parent": "d1c5"
       },
       {
         "id": "d1c11",
         "text": "Sustainable",
-        "alt": "non-sustainable"
+        "alt": "non-sustainable",
+        "parent": "d1c8"
       },
       {
         "id": "d1c12",
         "text": "Educational",
-        "alt": "recreational"
+        "alt": "recreational",
+        "parent": "d1c15"
       },
       {
         "id": "d1c13",
         "text": "Luxury",
-        "alt": "everyday"
+        "alt": "everyday",
+        "parent": "d1c3"
       },
       {
         "id": "d1c14",
         "text": "Unique",
-        "alt": "common"
+        "alt": "common",
+        "parent": "d1c1"
       },
       {
         "id": "d1c15",
@@ -873,22 +881,26 @@ const SEED = [
       {
         "id": "d1c16",
         "text": "Intimate",
-        "alt": "non-intimate"
+        "alt": "non-intimate",
+        "parent": "d1c1"
       },
       {
         "id": "d1c17",
         "text": "Surprise",
-        "alt": "Chosen together"
+        "alt": "Chosen together",
+        "parent": "d1c4"
       },
       {
         "id": "d1c18",
         "text": "Shared",
-        "alt": "Individual"
+        "alt": "Individual",
+        "parent": "d1c5"
       },
       {
         "id": "d1c19",
         "text": "New",
-        "alt": "Second-hand"
+        "alt": "Second-hand",
+        "parent": "d1c8"
       }
     ],
     "kind": "pair"
@@ -976,17 +988,20 @@ const SEED = [
       {
         "id": "d2c15",
         "text": "Chocolates or sweets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c18"
       },
       {
         "id": "d2c16",
         "text": "Alcohol or wine",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c18"
       },
       {
         "id": "d2c17",
         "text": "Coffee or tea",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c18"
       },
       {
         "id": "d2c18",
@@ -996,7 +1011,8 @@ const SEED = [
       {
         "id": "d2c19",
         "text": "Baked goods (e.g. cookies, cakes, bread)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c18"
       },
       {
         "id": "d2c20",
@@ -1006,322 +1022,386 @@ const SEED = [
       {
         "id": "d2c21",
         "text": "Car or transportation-related items (e.g. car care products, GPS devices)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c8"
       },
       {
         "id": "d2c22",
         "text": "Travel or luggage items (e.g. luggage, travel accessories)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c8"
       },
       {
         "id": "d2c23",
         "text": "Gardening",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c14"
       },
       {
         "id": "d2c24",
         "text": "Gardening supplies (e.g. plants, tools, pots)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c14"
       },
       {
         "id": "d2c25",
         "text": "Jewelry (e.g. rings, earrings, necklaces)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c2"
       },
       {
         "id": "d2c26",
         "text": "Watches",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c2"
       },
       {
         "id": "d2c27",
         "text": "Handbags or wallets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c2"
       },
       {
         "id": "d2c28",
         "text": "Shoes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c29",
         "text": "Perfume or cologne",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c30",
         "text": "Incense or scented candles",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c31",
         "text": "Picture frames or photo albums",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c32",
         "text": "Planners or calendars",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c9"
       },
       {
         "id": "d2c33",
         "text": "Desk accessories (e.g. pens, pencils, paperweights)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c9"
       },
       {
         "id": "d2c34",
         "text": "Office or study lamps",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c9"
       },
       {
         "id": "d2c35",
         "text": "Blankets or throws",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c36",
         "text": "Pillows or cushions",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c37",
         "text": "Sheets or bedding",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c38",
         "text": "Towels or washcloths",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c39",
         "text": "Shower curtains or bath mats",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c40",
         "text": "Soaps or lotions",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c41",
         "text": "Hair care or styling products",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c42",
         "text": "Razors or shaving supplies",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c43",
         "text": "Toothpaste or dental care products",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c44",
         "text": "Vitamins or supplements",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c45",
         "text": "First aid or emergency supplies",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c3"
       },
       {
         "id": "d2c46",
         "text": "Candles or candle holders",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c47",
         "text": "Clocks or alarm clocks",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c48",
         "text": "Baskets or storage bins",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c49",
         "text": "Trash cans or recycling bins",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c50",
         "text": "Hangers or closet organisers",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c51",
         "text": "Cleaning supplies (e.g. mops, brooms, vacuum cleaners)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c52",
         "text": "Laundry detergent or fabric softener",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c53",
         "text": "Ironing board or iron",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c54",
         "text": "Steamer or clothing care products",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c55",
         "text": "Humidifier or air purifier",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c56",
         "text": "Heaters or fans",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c57",
         "text": "Umbrellas or rain gear",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c58",
         "text": "Sunglasses or eyewear",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c2"
       },
       {
         "id": "d2c59",
         "text": "Hats or beanies",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c60",
         "text": "Scarves or wraps",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c2"
       },
       {
         "id": "d2c61",
         "text": "Gloves or mittens",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c2"
       },
       {
         "id": "d2c62",
         "text": "Socks or hosiery",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c63",
         "text": "Underwear or lingerie",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c64",
         "text": "Sleepwear or pyjamas",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c65",
         "text": "Swimwear or beachwear",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c66",
         "text": "Fitness or workout clothes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c1"
       },
       {
         "id": "d2c67",
         "text": "Board games or card games",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c68",
         "text": "Puzzles or brain teasers",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c69",
         "text": "Craft or art kits",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c10"
       },
       {
         "id": "d2c70",
         "text": "Science or educational kits",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c71",
         "text": "Model kits or building sets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c72",
         "text": "Stuffed animals or plush toys",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c73",
         "text": "Dolls or action figures",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c74",
         "text": "Remote control toys or vehicles",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c75",
         "text": "Building blocks or construction toys",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c76",
         "text": "Musical instruments or music-related items (e.g. headphones, speakers)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c11"
       },
       {
         "id": "d2c77",
         "text": "Cameras or camera accessories",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c6"
       },
       {
         "id": "d2c78",
         "text": "Smart home devices (e.g. smart thermostats, smart locks, smart plugs)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c6"
       },
       {
         "id": "d2c79",
         "text": "Wearable technology (e.g. smartwatches, fitness trackers)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c6"
       },
       {
         "id": "d2c80",
         "text": "Video game consoles or games",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c81",
         "text": "Handheld gaming devices or games",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c82",
         "text": "Virtual reality headsets or games",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c83",
         "text": "Streaming devices or subscriptions",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c6"
       },
       {
         "id": "d2c84",
         "text": "Movie tickets or gift cards for movie theatres",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c85",
@@ -1331,67 +1411,80 @@ const SEED = [
       {
         "id": "d2c86",
         "text": "Theme park tickets or passes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c87",
         "text": "Museums or attraction tickets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c88",
         "text": "Zoo or aquarium tickets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c89",
         "text": "Sporting event tickets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c90",
         "text": "Theatre or performing arts tickets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c91",
         "text": "Festivals or fair tickets",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c85"
       },
       {
         "id": "d2c92",
         "text": "Cooking or baking classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c93",
         "text": "Art or craft classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c94",
         "text": "Music or dance classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c95",
         "text": "Fitness or wellness classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c96",
         "text": "Language or culture classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c97",
         "text": "Self-improvement or personal development classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c98",
         "text": "Gardening or outdoor classes",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c99"
       },
       {
         "id": "d2c99",
@@ -1401,7 +1494,8 @@ const SEED = [
       {
         "id": "d2c100",
         "text": "Spa or beauty treatments (e.g. massages, manicures, facials)",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c101"
       },
       {
         "id": "d2c101",
@@ -1411,27 +1505,32 @@ const SEED = [
       {
         "id": "d2c102",
         "text": "Afternoon tea",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c18"
       },
       {
         "id": "d2c103",
         "text": "Escape room",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c7"
       },
       {
         "id": "d2c104",
         "text": "Personalised maps",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c4"
       },
       {
         "id": "d2c105",
         "text": "Audiobooks",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c0"
       },
       {
         "id": "d2c106",
         "text": "Museum membership",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c13"
       },
       {
         "id": "d2c107",
@@ -1441,12 +1540,14 @@ const SEED = [
       {
         "id": "d2c108",
         "text": "Charity donation",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c12"
       },
       {
         "id": "d2c109",
         "text": "Digital subscriptions",
-        "alt": ""
+        "alt": "",
+        "parent": "d2c13"
       }
     ],
     "kind": "single"
@@ -1464,47 +1565,56 @@ const SEED = [
       {
         "id": "d3c1",
         "text": "Candies or chocolates",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c2",
         "text": "Jams or preserves",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c3",
         "text": "Pickles or other preserved foods",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c4",
         "text": "Soup or chili mixes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c5",
         "text": "Seasoning or spice blends",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c6",
         "text": "Tea or coffee blends",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c7",
         "text": "Hot cocoa or other drinks mixes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c8",
         "text": "Granola or other snack mixes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c9",
         "text": "Home-canned fruits or vegetables",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c10",
@@ -1534,7 +1644,8 @@ const SEED = [
       {
         "id": "d3c15",
         "text": "Candles or incense",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c14"
       },
       {
         "id": "d3c16",
@@ -1549,12 +1660,14 @@ const SEED = [
       {
         "id": "d3c18",
         "text": "Glass or metal work (e.g. stained glass, metal jewellery)",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c13"
       },
       {
         "id": "d3c19",
         "text": "Sculpture or other 3D art",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c12"
       },
       {
         "id": "d3c20",
@@ -1569,27 +1682,32 @@ const SEED = [
       {
         "id": "d3c22",
         "text": "Handwritten letters or journals",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c23",
         "text": "Calendars or planners",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c24",
         "text": "Recipe books or cookbooks",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c25",
         "text": "Memory or scrapbooks",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c20"
       },
       {
         "id": "d3c26",
         "text": "Knick-knacks or figurines",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c27",
@@ -1609,57 +1727,68 @@ const SEED = [
       {
         "id": "d3c30",
         "text": "Board games or card games",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c29"
       },
       {
         "id": "d3c31",
         "text": "Science or educational kits",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c28"
       },
       {
         "id": "d3c32",
         "text": "Model kits or building sets",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c28"
       },
       {
         "id": "d3c33",
         "text": "Jewelry boxes or storage containers",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c17"
       },
       {
         "id": "d3c34",
         "text": "Baskets or storage bins",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c17"
       },
       {
         "id": "d3c35",
         "text": "Trash cans or recycling bins",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c17"
       },
       {
         "id": "d3c36",
         "text": "Hangers or closet organisers",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c17"
       },
       {
         "id": "d3c37",
         "text": "Pet toys or treats",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c28"
       },
       {
         "id": "d3c38",
         "text": "Plant pots or planters",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c16"
       },
       {
         "id": "d3c39",
         "text": "Birdhouses or feeders",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c17"
       },
       {
         "id": "d3c40",
         "text": "Garden stakes or markers",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c17"
       },
       {
         "id": "d3c41",
@@ -1669,32 +1798,38 @@ const SEED = [
       {
         "id": "d3c42",
         "text": "Herb or spice pots",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c41"
       },
       {
         "id": "d3c43",
         "text": "Flower arrangements or bouquets",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c44",
         "text": "Wreaths or garlands",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c45",
         "text": "Holiday decorations (e.g. ornaments, tree toppers, stockings)",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c46",
         "text": "Party favors or gift bags",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c47",
         "text": "Gift baskets or gift boxes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c48",
@@ -1704,102 +1839,122 @@ const SEED = [
       {
         "id": "d3c49",
         "text": "Handmade invitations or announcements",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c50",
         "text": "Handmade wrapping paper or gift tags",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c51",
         "text": "Handmade cards or thank-you notes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c52",
         "text": "Handmade greeting cards",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c53",
         "text": "Handmade thank-you notes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c54",
         "text": "Handmade business cards or stationery",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c55",
         "text": "Handmade labels or stickers",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c56",
         "text": "Handmade notebooks or journals",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c57",
         "text": "Handmade gift tags or tags for products",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c58",
         "text": "Handmade packaging or boxes",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c27"
       },
       {
         "id": "d3c59",
         "text": "Handmade labels or tags for products",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c21"
       },
       {
         "id": "d3c60",
         "text": "Personalised quiz",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c29"
       },
       {
         "id": "d3c61",
         "text": "Custom app",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c48"
       },
       {
         "id": "d3c62",
         "text": "Handmade photo book",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c20"
       },
       {
         "id": "d3c63",
         "text": "Recorded family stories",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c20"
       },
       {
         "id": "d3c64",
         "text": "Memory jar",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c20"
       },
       {
         "id": "d3c65",
         "text": "Homemade hamper",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c0"
       },
       {
         "id": "d3c66",
         "text": "Personalised playlist",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c48"
       },
       {
         "id": "d3c67",
         "text": "Handmade voucher",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c48"
       },
       {
         "id": "d3c68",
         "text": "3D printed accessory",
-        "alt": ""
+        "alt": "",
+        "parent": "d3c13"
       }
     ],
     "kind": "single"
@@ -1822,22 +1977,26 @@ const SEED = [
       {
         "id": "d4c2",
         "text": "Valued",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c0"
       },
       {
         "id": "d4c3",
         "text": "Special",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c1"
       },
       {
         "id": "d4c4",
         "text": "Thoughtful",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c0"
       },
       {
         "id": "d4c5",
         "text": "Cared for",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c1"
       },
       {
         "id": "d4c6",
@@ -1852,7 +2011,8 @@ const SEED = [
       {
         "id": "d4c8",
         "text": "Encouraged",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c7"
       },
       {
         "id": "d4c9",
@@ -1862,22 +2022,26 @@ const SEED = [
       {
         "id": "d4c10",
         "text": "Motivated",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c7"
       },
       {
         "id": "d4c11",
         "text": "Considered",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c0"
       },
       {
         "id": "d4c12",
         "text": "Recognized",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c0"
       },
       {
         "id": "d4c13",
         "text": "Gratified",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c0"
       },
       {
         "id": "d4c14",
@@ -1887,37 +2051,44 @@ const SEED = [
       {
         "id": "d4c15",
         "text": "Surprised",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c14"
       },
       {
         "id": "d4c16",
         "text": "Amused",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c14"
       },
       {
         "id": "d4c17",
         "text": "Pleased",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c14"
       },
       {
         "id": "d4c18",
         "text": "Happy",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c14"
       },
       {
         "id": "d4c19",
         "text": "Joyful",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c14"
       },
       {
         "id": "d4c20",
         "text": "Heard",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c6"
       },
       {
         "id": "d4c21",
         "text": "Connected",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c1"
       },
       {
         "id": "d4c22",
@@ -1927,17 +2098,20 @@ const SEED = [
       {
         "id": "d4c23",
         "text": "Relaxed",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c22"
       },
       {
         "id": "d4c24",
         "text": "Confident",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c7"
       },
       {
         "id": "d4c25",
         "text": "Empowered",
-        "alt": ""
+        "alt": "",
+        "parent": "d4c7"
       },
       {
         "id": "d4c26",
