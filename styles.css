@@ -758,3 +758,32 @@ details .profile-card-group {
 .gift-notes p {
   white-space: pre-wrap;
 }
+
+.occasion-recipients {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.occasion-recipients li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #e4e3db;
+  padding: 4px 0;
+}
+.occasion-recipients li > div {
+  min-width: 0;
+}
+.occasion-recipients small {
+  display: block;
+}
+.occasion-recipients .recipient-name {
+  background: transparent;
+  color: #365447;
+  text-decoration: underline;
+  text-align: left;
+  font-weight: 600;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+}
