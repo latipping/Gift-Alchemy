@@ -176,6 +176,7 @@ function printDecks(id, selectedCards) {
       const capacity = columns * rows;
       const ds = id ? S.decks.filter((d) => d.id === id) : S.decks;
       const pages = [];
+      const printedPages = [];
       for (const d of ds) {
         const cards = d.cards.filter(
           (c) =>
@@ -191,6 +192,8 @@ function printDecks(id, selectedCards) {
         );
         for (let offset = 0; offset < cards.length; offset += capacity) {
           const chunk = cards.slice(offset, offset + capacity);
+          const sheet = { deck: d, cards: chunk, columns, width, height };
+          printedPages.push(sheet);
           const style = `--columns:${columns};--width:${width}mm;--height:${height}mm;--deck:${d.color}`;
           const cells = chunk.map(
             (c) =>
@@ -204,6 +207,7 @@ function printDecks(id, selectedCards) {
             `<div class="sheet" style="${style}">${cells.join("")}</div>`,
           );
           if ($("printBacks").checked) {
+            printedPages.push({ ...sheet, back: true });
             const backs = chunk.map((_, index) => {
               const column = columns - (index % columns);
               const row = Math.floor(index / columns) + 1;
@@ -219,12 +223,15 @@ function printDecks(id, selectedCards) {
         alert("No cards match these print options.");
         return false;
       }
-      $("print").innerHTML = pages.join("");
-      $("modal").close();
-      setTimeout(() => window.print(), 0);
+      openPrintPreview(
+        "Discovery cards",
+        pages.join(""),
+        printedPages,
+        "Print at actual size on A4. For colour backs, choose long-edge double-sided printing. If Print doesn’t open, download the PDF and print it from Files.",
+      );
       return false;
     },
-    "Print",
+    "Preview",
   );
 }
 

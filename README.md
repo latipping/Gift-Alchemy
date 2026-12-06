@@ -17,6 +17,8 @@ The [Gift Alchemy GitHub Pages site](https://latipping.github.io/Gift-Alchemy/) 
 - **Presents** keeps ideas in the recipient’s backlog. Use **Propose for occasion** when you’re ready, or choose an idea from the occasion plan. Once you mark it bought or made, it appears in gift history and stays linked to that occasion for delivery and gifting. Joint gifts use one record and one cost. **Yearly presents** lets you save regular Christmas, birthday or anniversary gifts. Add a reminder to that year’s plan when you’re ready, and pause it by editing the yearly present. **Greeting cards** have their own separate records.
 - **Home** links to spending, calendar and decks. **Settings** contains backup and restore, CSV exports and optional AI configuration.
 
+Use **Preview** in the card or calendar print settings to check the A4 pages. Then choose **Print** or **Download PDF**. On iPhone, open the downloaded PDF in Files and choose **Share → Print** if the in-app print dialog does not open. Print physical cards at actual size and use long-edge duplex when colour backs are included.
+
 Before changing browsers, changing site addresses or clearing website data, export a JSON backup. Keep backups private. They contain personal information. Data lives on the current browser and site origin and can be lost if browser storage is removed. The browser’s profile and device controls provide the access boundary. There is no cloud account or sync.
 
 ## AI providers
