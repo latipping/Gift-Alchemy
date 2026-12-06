@@ -1,9 +1,10 @@
 const STORAGE_KEY = "giftAlchemyV1";
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const COLLECTIONS = [
   "people",
   "groups",
   "decks",
+  "legacyDecks",
   "occasions",
   "gifts",
   "greetings",
@@ -18,6 +19,7 @@ function emptyState() {
     people: [],
     groups: [],
     decks: structuredClone(SEED),
+    legacyDecks: [],
     occasions: [],
     gifts: [],
     greetings: [],
@@ -54,12 +56,12 @@ function validateIds(records, label) {
 }
 
 function migrateState(data) {
-  if (!isRecord(data) || ![1, 2].includes(data.schemaVersion ?? 1)) {
+  if (!isRecord(data) || ![1, 2, 3].includes(data.schemaVersion ?? 1)) {
     throw new Error("Unsupported backup or data version.");
   }
   for (const key of COLLECTIONS) {
     if (
-      ["groups", "feedback", "yearlyGifts"].includes(key) &&
+      ["groups", "feedback", "yearlyGifts", "legacyDecks"].includes(key) &&
       data[key] === undefined
     )
       continue;
@@ -71,11 +73,12 @@ function migrateState(data) {
   if (!data.decks.length)
     throw new Error("A backup must contain at least one deck.");
   validateIds([...data.people, ...(data.groups ?? [])], "recipients");
+  const allDecks = [...data.decks, ...(data.legacyDecks ?? [])];
   validateIds(
-    data.decks.flatMap((deck) => deck.cards ?? []),
+    allDecks.flatMap((deck) => deck.cards ?? []),
     "cards",
   );
-  for (const deck of data.decks) {
+  for (const deck of allDecks) {
     if (
       !Array.isArray(deck.cards) ||
       typeof deck.name !== "string" ||
@@ -161,6 +164,8 @@ function migrateState(data) {
     state.retiredWrappingDeck = wrapping;
   state.decks = state.decks.filter((deck) => deck.id !== "d5");
   if (!state.decks.length) state.decks = structuredClone(SEED);
+  const retiredIds = replaceOriginalDeckCards(state);
+
   const defaults = emptyState().settings;
   for (const key of Object.keys(defaults)) {
     if (typeof data.settings?.[key] === typeof defaults[key])
@@ -179,7 +184,9 @@ function migrateState(data) {
         ([, session]) =>
           isRecord(session) &&
           Array.isArray(session.ids) &&
-          session.ids.every((id) => typeof id === "string") &&
+          session.ids.every(
+            (id) => typeof id === "string" && !retiredIds.has(id),
+          ) &&
           Number.isInteger(session.pos) &&
           session.pos >= 0 &&
           session.pos <= session.ids.length &&
@@ -205,6 +212,14 @@ function migrateState(data) {
       ? saved.filter((entry) => isRecord(entry) && isRecord(entry.cards))
       : [],
   };
+  for (const combination of Object.values(state.discovery.combinations)) {
+    for (const [deckId, card] of Object.entries(combination.cards)) {
+      if (retiredIds.has(card?.id)) {
+        delete combination.cards[deckId];
+        delete combination.locks[deckId];
+      }
+    }
+  }
   // Fill in new built-in branches while respecting explicitly edited relationships.
   for (const seed of SEED) {
     const deck = state.decks.find((item) => item.id === seed.id);
@@ -217,6 +232,27 @@ function migrateState(data) {
     }
   }
   return state;
+}
+
+function replaceOriginalDeckCards(state) {
+  const retiredIds = new Set();
+  for (const seed of SEED) {
+    const deck = state.decks.find((item) => item.id === seed.id);
+    if (!deck) continue;
+    const originalId = new RegExp(`^${seed.id}c[0-9]+$`);
+    const original = deck.cards.filter((card) => originalId.test(card.id));
+    if (!original.length) continue;
+    original.forEach((card) => retiredIds.add(card.id));
+    const archive = state.legacyDecks.find((item) => item.id === deck.id);
+    if (archive) archive.cards.push(...original);
+    else state.legacyDecks.push({ ...deck, cards: original });
+    const currentIds = new Set(deck.cards.map((card) => card.id));
+    deck.cards = [
+      ...structuredClone(seed.cards.filter((card) => !currentIds.has(card.id))),
+      ...deck.cards.filter((card) => !originalId.test(card.id)),
+    ];
+  }
+  return retiredIds;
 }
 
 function loadState() {
