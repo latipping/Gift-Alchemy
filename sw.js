@@ -1,4 +1,4 @@
-const CACHE = "gift-alchemy-shell-v25";
+const CACHE = "gift-alchemy-shell-v27";
 const SHELL = [
   "./",
   "./index.html",
@@ -13,6 +13,7 @@ const SHELL = [
   "./release.js",
   "./printing.js",
   "./contacts.js",
+  "./greetings.js",
   "./manifest.json",
   "./favicon.png",
   "./apple-touch-icon.png",

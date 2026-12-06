@@ -164,7 +164,7 @@ function migrateState(data) {
     state.retiredWrappingDeck = wrapping;
   state.decks = state.decks.filter((deck) => deck.id !== "d5");
   if (!state.decks.length) state.decks = structuredClone(SEED);
-  const retiredIds = replaceOriginalDeckCards(state);
+  const retiredIds = restoreOriginalDeckCards(state);
 
   const defaults = emptyState().settings;
   for (const key of Object.keys(defaults)) {
@@ -234,24 +234,39 @@ function migrateState(data) {
   return state;
 }
 
-function replaceOriginalDeckCards(state) {
+function restoreOriginalDeckCards(state) {
   const retiredIds = new Set();
   for (const seed of SEED) {
     const deck = state.decks.find((item) => item.id === seed.id);
     if (!deck) continue;
-    const originalId = new RegExp(`^${seed.id}c[0-9]+$`);
-    const original = deck.cards.filter((card) => originalId.test(card.id));
-    if (!original.length) continue;
-    original.forEach((card) => retiredIds.add(card.id));
     const archive = state.legacyDecks.find((item) => item.id === deck.id);
-    if (archive) archive.cards.push(...original);
-    else state.legacyDecks.push({ ...deck, cards: original });
-    const currentIds = new Set(deck.cards.map((card) => card.id));
+    const originalId = new RegExp(`^${seed.id}c[0-9]+$`);
+    const isOriginal = (card) => originalId.test(card.id);
+    const savedOriginal = (archive?.cards ?? []).filter(isOriginal);
+    const redesigned = deck.cards.filter((card) =>
+      card.id.startsWith(seed.id + "-new-"),
+    );
+    if (!redesigned.length && !savedOriginal.length) continue;
+
+    const retained = deck.cards.filter(
+      (card) => !card.id.startsWith(seed.id + "-new-"),
+    );
+    const retainedIds = new Set(retained.map((card) => card.id));
+    const original = savedOriginal.length ? savedOriginal : seed.cards;
     deck.cards = [
-      ...structuredClone(seed.cards.filter((card) => !currentIds.has(card.id))),
-      ...deck.cards.filter((card) => !originalId.test(card.id)),
+      ...structuredClone(original.filter((card) => !retainedIds.has(card.id))),
+      ...retained,
     ];
+    redesigned.forEach((card) => retiredIds.add(card.id));
+    const archivedCards = [
+      ...(archive?.cards ?? []).filter((card) => !isOriginal(card)),
+      ...redesigned,
+    ];
+    if (archive) archive.cards = archivedCards;
+    else if (archivedCards.length)
+      state.legacyDecks.push({ ...deck, cards: archivedCards });
   }
+  state.legacyDecks = state.legacyDecks.filter((deck) => deck.cards.length);
   return retiredIds;
 }
 
