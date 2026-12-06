@@ -603,3 +603,56 @@ details .profile-card-group {
 .profile-gifts li + li {
   margin-top: 6px;
 }
+
+.progress-heading {
+  margin-top: 14px;
+}
+.progress-summary {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  font-weight: 600;
+}
+.progress-decks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.progress-decks li {
+  padding: 10px 0;
+}
+.progress-decks li + li {
+  border-top: 1px solid #e4e3db;
+}
+.progress-deck-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.progress-deck-heading strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.progress-deck-heading button {
+  font-size: 0.875rem;
+}
+.progress-decks progress {
+  width: 100%;
+  height: 10px;
+  margin: 8px 0 2px;
+  accent-color: #365447;
+}
+.progress-status {
+  color: #50675b;
+  font-size: 0.75rem;
+}
+.progress-achieved {
+  background: #e1ecde;
+  color: #254f34;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 3px 8px;
+}

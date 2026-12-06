@@ -180,6 +180,7 @@ function render() {
         Home: home,
         People: people,
         Profile: profilePage,
+        "Deck progress": deckProgressPage,
         Discover: discover,
         Presents: () => records(false),
         "Greeting cards": () => records(true),
@@ -222,7 +223,7 @@ function home() {
 }
 function people() {
   return (
-    `<h2>People & groups</h2><div class="row">${btn("+ Person", "editPerson()")}${btn("+ Group", "editGroup()", "secondary")}</div>` +
+    `<h2>People & groups</h2><div class="row">${btn("+ Person", "editPerson()")}${btn("+ Group", "editGroup()", "secondary")}${btn("Deck progress", "go('Deck progress')", "secondary")}</div>` +
     S.people
       .map((p) =>
         panel(
@@ -386,6 +387,7 @@ function profilePage() {
   </section>
   ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
   ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
+  ${profileDeckProgress(profile)}
   ${tentative ? `<details class="panel"><summary>Possible interests</summary>${tentative}</details>` : ""}
   ${
     excluded || profile.avoid
@@ -408,6 +410,86 @@ function profilePage() {
       : ""
   }`;
 }
+function progressSummary(decks) {
+  return `<span>${decks.filter((item) => item.quickDone).length}/${decks.length} Quick complete</span>
+    <span>${decks.filter((item) => item.complete).length}/${decks.length} decks complete</span>`;
+}
+
+function progressDeckList(profile, decks) {
+  return `<ul class="progress-decks">${decks
+    .map((item) => {
+      const {
+        deck,
+        reviewed,
+        total,
+        quickReviewed,
+        quickTotal,
+        quickDone,
+        complete,
+      } = item;
+      let status = "Not started";
+      if (complete) status = "✓ Deck complete";
+      else if (quickDone) status = "✓ Quick complete";
+      else if (reviewed > 0) status = "In progress";
+      return `<li>
+      <div class="progress-deck-heading"><strong>${esc(deck.name)}</strong><span class="progress-status ${quickDone || complete ? "progress-achieved" : ""}">${status}</span></div>
+      <progress value="${reviewed}" max="${total}" aria-label="${esc(deck.name)} cards reviewed"></progress>
+      <div class="progress-deck-heading"><small>Quick ${quickReviewed}/${quickTotal} · All cards ${reviewed}/${total}</small>
+      ${btn(complete ? "Review" : reviewed ? "Continue" : "Start", `openProgressDeck('${profile.id}','${deck.id}','${complete ? "full" : quickDone ? "smart" : "quick"}',${complete})`, "secondary")}</div>
+    </li>`;
+    })
+    .join("")}</ul>`;
+}
+
+function profileDeckProgress(profile) {
+  const decks = S.decks
+    .map((deck) => deckProgress(deck, profile))
+    .filter((item) => item.total);
+  return decks.length
+    ? `<details class="panel"><summary>Deck progress</summary>
+    <p class="progress-summary">${progressSummary(decks)}</p>${progressDeckList(profile, decks)}</details>`
+    : "";
+}
+
+function deckProgressPage() {
+  const people = S.people.map((profile) => ({
+    profile,
+    decks: S.decks
+      .map((deck) => deckProgress(deck, profile))
+      .filter((item) => item.total),
+  }));
+  const decks = people.flatMap((item) => item.decks);
+  return `${btn("Back to People", "go('People')", "secondary")}
+    <h2 class="progress-heading">Deck progress</h2>
+    ${
+      people.length
+        ? `
+      ${panel(`<h3>Across ${people.length} ${people.length === 1 ? "person" : "people"}</h3>
+        <p class="progress-summary">${progressSummary(decks)}</p>
+        <p>${decks.reduce((total, item) => total + item.reviewed, 0)} cards reviewed</p>
+        <small>Tracks profile answers, including Don’t know. Occasion-only answers are tracked in Discover.</small>`)}
+      <details class="panel"><summary>By deck</summary>
+        <ul class="progress-decks">${S.decks
+          .map((deck) => {
+            const eligible = decks.filter((item) => item.deck.id === deck.id);
+            return eligible.length
+              ? `<li><strong>${esc(deck.name)}</strong><p class="progress-summary">${progressSummary(eligible)}</p></li>`
+              : "";
+          })
+          .join("")}</ul></details>
+      ${people
+        .map(
+          ({ profile, decks: items }) => `<details class="panel">
+        <summary>${esc(profile.name)}</summary>
+        <p class="progress-summary">${progressSummary(items)}</p>
+        ${items.length ? progressDeckList(profile, items) : "<p>No cards are available for this person.</p>"}
+      </details>`,
+        )
+        .join("")}`
+        : "<p>Add a person to start tracking deck progress.</p>"
+    }`;
+}
+
 const giftStates = [
     "Idea",
     "Shortlisted",

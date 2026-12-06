@@ -28,19 +28,33 @@ function restoreDiscovery(reprioritise = false) {
 
 function chooseDiscovery(key, value) {
   if (key === "occasion") value = resolveOccasion(value);
-  if (
-    ["person", "occasion"].includes(key) &&
-    value !== (key === "person" ? person : occasion)
-  ) {
+  selectDiscovery({ person, occasion, deck, mode, scope, [key]: value });
+  save();
+  if (page === "Discover") render();
+  else go("Discover");
+}
+
+function selectDiscovery(selection) {
+  if (selection.person !== person || selection.occasion !== occasion) {
     giverConstraints = "";
     shareNotes = false;
     requestNumber++;
   }
-  S.discovery.selection = { person, occasion, deck, mode, scope, [key]: value };
+  S.discovery.selection = selection;
   restoreDiscovery(true);
-  save();
-  if (page === "Discover") render();
-  else go("Discover");
+}
+
+function openProgressDeck(id, deckId, nextMode, review) {
+  selectDiscovery({
+    person: id,
+    deck: deckId,
+    mode: nextMode,
+    scope: "profile",
+    occasion: "",
+  });
+  page = "Discover";
+  startSort(review);
+  window.scrollTo(0, 0);
 }
 
 function ratings(write = false) {
@@ -86,21 +100,43 @@ function currentCard() {
   );
 }
 
-function cardApplies(card) {
+function cardApplies(card, recipient = target()) {
   return (
     !card.owner ||
-    card.owner === person ||
-    target()?.members?.includes(card.owner)
+    card.owner === recipient?.id ||
+    recipient?.members?.includes(card.owner)
   );
 }
 
+function applicableDeckCards(deck, recipient) {
+  return deck.cards.filter((card) => cardApplies(card, recipient));
+}
+
+function quickDeckCards(cards) {
+  const ids = new Set(cards.map((card) => card.id));
+  return cards.filter((card) => !ids.has(card.parent));
+}
+
 function eligibleCards() {
-  const d = currentDeck();
-  const applicable = d.cards.filter(cardApplies);
-  const ids = new Set(applicable.map((card) => card.id));
-  return mode === "quick"
-    ? applicable.filter((card) => !ids.has(card.parent))
-    : applicable;
+  const cards = applicableDeckCards(currentDeck(), target());
+  return mode === "quick" ? quickDeckCards(cards) : cards;
+}
+
+function deckProgress(deck, profile) {
+  const cards = applicableDeckCards(deck, profile);
+  const quick = quickDeckCards(cards);
+  const answered = (card) => Boolean(profile.ratings?.[card.id]);
+  const reviewed = cards.filter(answered).length;
+  const quickReviewed = quick.filter(answered).length;
+  return {
+    deck,
+    reviewed,
+    total: cards.length,
+    quickReviewed,
+    quickTotal: quick.length,
+    quickDone: quick.length > 0 && quickReviewed === quick.length,
+    complete: cards.length > 0 && reviewed === cards.length,
+  };
 }
 
 function interestWords(text) {
@@ -426,7 +462,7 @@ function cardChoice(d, card) {
 
 function availableChoices(d) {
   return d.cards
-    .filter(cardApplies)
+    .filter((card) => cardApplies(card))
     .map((card) => cardChoice(d, card))
     .filter(Boolean);
 }
