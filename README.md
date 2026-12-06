@@ -1,7 +1,5 @@
 # Gift Alchemy
 
-Thoughtful gifts. Inspired by people.
-
 Gift Alchemy is a local-first gift planner and card-based discovery app. Start with a person, shuffle a few inspiration decks, or add a present or greeting card directly.
 
 ## Open or install
