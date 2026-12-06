@@ -1,0 +1,190 @@
+const STORAGE_KEY = "giftAlchemyV1";
+const SCHEMA_VERSION = 2;
+const COLLECTIONS = [
+  "people",
+  "groups",
+  "decks",
+  "occasions",
+  "gifts",
+  "greetings",
+  "feedback",
+];
+const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+function emptyState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    people: [],
+    groups: [],
+    decks: structuredClone(SEED),
+    occasions: [],
+    gifts: [],
+    greetings: [],
+    feedback: [],
+    discovery: {},
+    settings: {
+      provider: "openai",
+      model: "gpt-4o-mini",
+      creativity: 3,
+      effort: 3,
+    },
+  };
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function validateIds(records, label) {
+  const ids = new Set();
+  for (const record of records) {
+    if (
+      !isRecord(record) ||
+      typeof record.id !== "string" ||
+      !SAFE_ID.test(record.id) ||
+      ["__proto__", "constructor", "prototype"].includes(record.id) ||
+      ids.has(record.id)
+    ) {
+      throw new Error("Invalid or duplicate identifier in " + label + ".");
+    }
+    ids.add(record.id);
+  }
+}
+
+function migrateState(data) {
+  if (!isRecord(data) || ![1, 2].includes(data.schemaVersion ?? 1)) {
+    throw new Error("Unsupported backup or data version.");
+  }
+  for (const key of COLLECTIONS) {
+    if (["groups", "feedback"].includes(key) && data[key] === undefined)
+      continue;
+    if (!Array.isArray(data[key]) || !data[key].every(isRecord)) {
+      throw new Error("Invalid " + key + " in backup.");
+    }
+    if (key !== "feedback") validateIds(data[key], key);
+  }
+  if (!data.decks.length)
+    throw new Error("A backup must contain at least one deck.");
+  validateIds([...data.people, ...(data.groups ?? [])], "recipients");
+  validateIds(
+    data.decks.flatMap((deck) => deck.cards ?? []),
+    "cards",
+  );
+  for (const deck of data.decks) {
+    if (
+      !Array.isArray(deck.cards) ||
+      typeof deck.name !== "string" ||
+      !/^#[\da-f]{6}$/i.test(deck.color)
+    ) {
+      throw new Error("Invalid deck name, colour or cards.");
+    }
+    if (
+      deck.cards.some(
+        (card) =>
+          typeof card.text !== "string" ||
+          (card.alt != null && typeof card.alt !== "string"),
+      )
+    ) {
+      throw new Error("Invalid card text.");
+    }
+  }
+  for (const [key, field] of [
+    ["groups", "members"],
+    ["gifts", "recipients"],
+    ["greetings", "recipients"],
+  ]) {
+    if (
+      (data[key] ?? []).some(
+        (record) =>
+          !Array.isArray(record[field]) ||
+          record[field].some(
+            (id) => typeof id !== "string" || !SAFE_ID.test(id),
+          ),
+      )
+    ) {
+      throw new Error("Invalid recipient list in " + key + ".");
+    }
+  }
+  for (const person of [...data.people, ...(data.groups ?? [])]) {
+    if (
+      typeof person.name !== "string" ||
+      ["ratings", "details", "overrides", "occasionDetails"].some(
+        (key) => person[key] != null && !isRecord(person[key]),
+      ) ||
+      Object.values(person.overrides ?? {}).some((value) => !isRecord(value)) ||
+      Object.values(person.occasionDetails ?? {}).some(
+        (value) => !isRecord(value),
+      )
+    ) {
+      throw new Error("Invalid profile or sorting choices.");
+    }
+  }
+  const state = emptyState();
+  for (const key of COLLECTIONS) {
+    if (data[key] !== undefined) state[key] = data[key];
+  }
+  const defaults = emptyState().settings;
+  for (const key of Object.keys(defaults)) {
+    if (typeof data.settings?.[key] === typeof defaults[key])
+      defaults[key] = data.settings[key];
+  }
+  if (typeof data.settings?.lastBackup === "string")
+    defaults.lastBackup = data.settings.lastBackup;
+  for (const key of ["creativity", "effort"])
+    defaults[key] = Math.min(5, Math.max(1, defaults[key]));
+  state.settings = defaults;
+  const { selection, sessions, combinations, saved } = data.discovery ?? {};
+  state.discovery = {
+    selection: isRecord(selection) ? selection : {},
+    sessions: Object.fromEntries(
+      Object.entries(isRecord(sessions) ? sessions : {}).filter(
+        ([, session]) =>
+          isRecord(session) &&
+          Array.isArray(session.ids) &&
+          session.ids.every((id) => typeof id === "string") &&
+          Number.isInteger(session.pos) &&
+          session.pos >= 0 &&
+          session.pos <= session.ids.length &&
+          Array.isArray(session.history) &&
+          session.history.every(
+            (entry) =>
+              Array.isArray(entry) &&
+              Number.isInteger(entry[0]) &&
+              entry[0] >= 0 &&
+              entry[0] < session.ids.length &&
+              (entry[1] == null || typeof entry[1] === "string"),
+          ),
+      ),
+    ),
+    combinations: Object.fromEntries(
+      Object.entries(isRecord(combinations) ? combinations : {}).filter(
+        ([, value]) =>
+          isRecord(value) &&
+          ["cards", "locks", "enabled"].every((key) => isRecord(value[key])),
+      ),
+    ),
+    saved: Array.isArray(saved)
+      ? saved.filter((entry) => isRecord(entry) && isRecord(entry.cards))
+      : [],
+  };
+  if ((data.schemaVersion ?? 1) === 1) {
+    const parents = new Map(
+      SEED[0].cards.map((card) => [card.id, card.parent]),
+    );
+    const interests = state.decks.find((deck) => deck.id === "d0");
+    for (const card of interests?.cards ?? []) {
+      if (card.parent === undefined && parents.get(card.id))
+        card.parent = parents.get(card.id);
+    }
+  }
+  return state;
+}
+
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return migrateState(raw === null ? emptyState() : JSON.parse(raw));
+}
+
+function writeState(state) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
