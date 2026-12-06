@@ -149,19 +149,19 @@ function automaticOccasion(key) {
   };
 }
 
+function occasionRefersToAutomaticEvent(plan, event) {
+  return event.field
+    ? plan.recipients?.includes(event.recipients[0]) &&
+        new RegExp(`\\b${event.field}\\b`, "i").test(plan.name)
+    : /^Christmas(?: day)?(?: \d{4})?$/i.test(String(plan.name).trim());
+}
+
 function existingAutomaticPlan(event) {
-  return S.occasions.find((o) => {
-    if (o.calendarKey === event.id) return true;
-    if (
-      !o.date ||
-      (o.recurring ? annualDate(o.date, event.year) : o.date) !== event.date
-    )
-      return false;
-    return event.field
-      ? o.recipients?.includes(event.recipients[0]) &&
-          new RegExp(`\\b${event.field}\\b`, "i").test(o.name)
-      : /^Christmas(?: day)?(?: \d{4})?$/i.test(o.name.trim());
-  });
+  return S.occasions.find(
+    (plan) =>
+      plan.calendarKey === event.id ||
+      (plan.date === event.date && occasionRefersToAutomaticEvent(plan, event)),
+  );
 }
 
 function resolveOccasion(value) {
@@ -250,6 +250,7 @@ function render() {
         "Deck progress": deckProgressPage,
         Discover: discover,
         Presents: () => records(false),
+        "Yearly presents": yearlyGiftsPage,
         "Greeting cards": () => records(true),
         Calendar: calendar,
         "Event people": eventPeople,
@@ -464,6 +465,7 @@ function profilePage() {
       : ""
   }
   ${practical.length ? `<details class="panel"><summary>Practical details</summary><dl class="profile-notes">${fields(practical)}</dl></details>` : ""}
+  ${profileYearlyGifts(profile)}
   ${profileGiftLists(gifts)}`;
 }
 
@@ -623,7 +625,7 @@ function presentsPage() {
   };
 
   return `<h2>Presents</h2><div class="row">
-    ${btn("+ Save idea", "editRecord(false)")}${btn("Occasions", "go('Occasions')", "secondary")}</div>
+    ${btn("+ Save idea", "editRecord(false)")}${btn("Occasions", "go('Occasions')", "secondary")}${btn("Yearly presents", "go('Yearly presents')", "secondary")}</div>
     <div class="gift-views" role="group" aria-label="Present views">
       ${Object.entries(giftPhaseLabels)
         .map(
@@ -856,7 +858,11 @@ function editRecord(b, id, idea, planId = "", recipientId = "") {
               field("Committed cost (£)", "committed", g.committed, "number"))
         : "") +
       area("Notes", "notes", g.notes) +
-      (id ? btn("Delete", `deleteRecord(${b},'${id}')`, "danger") : ""),
+      (id
+        ? `<div class="row">
+        ${!b && g.recipients.length ? btn(g.yearlyGiftId && S.yearlyGifts.some((rule) => rule.id === g.yearlyGiftId) ? "Edit yearly present" : "Repeat yearly", `yearlyGiftFromRecord('${id}')`, "secondary") : ""}
+        ${btn("Delete", `deleteRecord(${b},'${id}')`, "danger")}</div>`
+        : ""),
     () => {
       if (!val("name").trim()) return false;
       Object.assign(g, {
@@ -890,14 +896,23 @@ function deleteRecord(b, id) {
   render();
 }
 function dateRows(year = new Date().getFullYear()) {
+  const events = automaticOccasions(year);
   const rows = S.occasions
     .filter((o) => o.date)
-    .map((o) => ({
-      name: o.name,
-      date: o.recurring ? annualDate(o.date, year) : o.date,
-      occasionId: o.id,
-    }));
-  for (const event of automaticOccasions(year)) {
+    .flatMap((o) => {
+      const date = o.recurring ? annualDate(o.date, year) : o.date;
+      // Calendar-derived occasions have a separate gift plan for each year.
+      if (
+        date !== o.date &&
+        events.some(
+          (event) =>
+            event.date === date && occasionRefersToAutomaticEvent(o, event),
+        )
+      )
+        return [];
+      return [{ name: o.name, date, occasionId: o.id }];
+    });
+  for (const event of events) {
     if (existingAutomaticPlan(event)) continue;
     rows.push({
       name: event.field ? event.name : "Christmas",
@@ -946,6 +961,7 @@ function occasionPlan() {
     <h2>${esc(plan.name)}</h2>
     <p>${esc(displayProfileDate(plan.date))}${plan.recurring ? " · Repeats annually" : ""}</p>
     ${occasionRecipientsPanel(plan, gifts)}
+    ${yearlyGiftReminders(plan)}
     ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}
     <div class="row">${btn("+ Present", `editRecord(false,null,null,'${plan.id}')`)}
       ${S.gifts.some((gift) => giftPhase(gift) === "backlog") ? btn("Choose from backlog", `chooseBacklogGift('${plan.id}')`, "secondary") : ""}

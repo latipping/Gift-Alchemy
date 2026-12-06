@@ -8,6 +8,7 @@ const COLLECTIONS = [
   "gifts",
   "greetings",
   "feedback",
+  "yearlyGifts",
 ];
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -21,6 +22,7 @@ function emptyState() {
     gifts: [],
     greetings: [],
     feedback: [],
+    yearlyGifts: [],
     discovery: {},
     settings: {
       provider: "openai",
@@ -56,7 +58,10 @@ function migrateState(data) {
     throw new Error("Unsupported backup or data version.");
   }
   for (const key of COLLECTIONS) {
-    if (["groups", "feedback"].includes(key) && data[key] === undefined)
+    if (
+      ["groups", "feedback", "yearlyGifts"].includes(key) &&
+      data[key] === undefined
+    )
       continue;
     if (!Array.isArray(data[key]) || !data[key].every(isRecord)) {
       throw new Error("Invalid " + key + " in backup.");
@@ -92,6 +97,7 @@ function migrateState(data) {
     ["groups", "members"],
     ["gifts", "recipients"],
     ["greetings", "recipients"],
+    ["yearlyGifts", "recipients"],
   ]) {
     if (
       (data[key] ?? []).some(
@@ -116,6 +122,19 @@ function migrateState(data) {
     )
   ) {
     throw new Error("Invalid occasion recipient list.");
+  }
+  if (
+    (data.yearlyGifts ?? []).some(
+      (rule) =>
+        typeof rule.name !== "string" ||
+        typeof rule.active !== "boolean" ||
+        typeof rule.schedule !== "string" ||
+        !/^(?:christmas|(?:birthday|anniversary):[A-Za-z0-9_-]{1,128})$/.test(
+          rule.schedule,
+        ),
+    )
+  ) {
+    throw new Error("Invalid yearly present.");
   }
   for (const person of [...data.people, ...(data.groups ?? [])]) {
     if (

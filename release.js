@@ -58,7 +58,7 @@ function deletePerson(id) {
   }
   for (const group of S.groups)
     group.members = group.members.filter((member) => member !== id);
-  for (const item of [...S.gifts, ...S.greetings])
+  for (const item of [...S.gifts, ...S.greetings, ...S.yearlyGifts])
     item.recipients = item.recipients.filter((member) => member !== id);
   for (const d of S.decks)
     d.cards = d.cards.filter((card) => card.owner !== id);
