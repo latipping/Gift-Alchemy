@@ -1,0 +1,383 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFile, stat } = require("node:fs/promises");
+const { createServer } = require("node:http");
+const { resolve, extname, join, sep } = require("node:path");
+const { chromium } = require("playwright");
+
+const root = resolve(__dirname, "..");
+const mime = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+};
+
+test("release workflows at a GitHub Pages project subpath", async () => {
+  let newerWorker = false;
+  const server = createServer(async (req, res) => {
+    try {
+      const relative = new URL(req.url, "http://localhost").pathname.replace(
+        /^\/Gift-Finder\//,
+        "",
+      );
+      const path = resolve(root, relative || "index.html");
+      if (!path.startsWith(root + sep)) throw new Error("Invalid path");
+      let body = await readFile(path);
+      if (path.endsWith("/sw.js") && newerWorker) {
+        body = Buffer.from(
+          body.toString().replace("shell-v2", "shell-browser-test-update"),
+        );
+      }
+      res.writeHead(200, {
+        "Content-Type": mime[extname(path)],
+        "Cache-Control": "no-store",
+      });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ["--no-sandbox"],
+  });
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/Gift-Finder/";
+  const errors = [];
+  let page = await context.newPage();
+  context.setDefaultTimeout(6500);
+  function watch() {
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("dialog", (dialog) => dialog.accept());
+  }
+  watch();
+  const nav = (label) =>
+    page
+      .locator("nav")
+      .getByRole("button", { name: new RegExp(label) })
+      .click();
+  const btn = (name) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  const modalBtn = (name) =>
+    page.locator("dialog").getByRole("button", { name, exact: true }).click();
+  const fill = (id, value) => page.locator("#" + id).fill(value);
+  const snapshot = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("giftAlchemyV1")));
+  try {
+    await page.goto(url);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    assert.deepEqual(
+      await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
+      [134, 20, 110, 69, 27, 23],
+    );
+    await page.evaluate(() => {
+      const legacy = emptyState();
+      delete legacy.schemaVersion;
+      delete legacy.discovery;
+      for (const card of legacy.decks[0].cards) delete card.parent;
+      legacy.people.push({
+        id: "legacy-person",
+        name: "Legacy Example",
+        ratings: { d0c0: "yes" },
+      });
+      localStorage.setItem("giftAlchemyV1", JSON.stringify(legacy));
+    });
+    await page.reload();
+    assert.deepEqual(
+      await page.evaluate(() => [
+        S.schemaVersion,
+        S.people[0].ratings.d0c0,
+        S.decks[0].cards.find((card) => card.id === "d0c86").parent,
+      ]),
+      [2, "yes", "d0c0"],
+    );
+    assert.equal((await snapshot()).schemaVersion, undefined);
+    await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
+    await page.reload();
+    await nav("People");
+    for (const name of ["Alex Example", "Jamie Example", "Temporary Person"]) {
+      await btn("+ Person");
+      await fill("name", name);
+      if (name.startsWith("Alex")) {
+        await fill("birthday", "29/02");
+        await fill("anniversary", "12/07/2010");
+      }
+      await modalBtn("Save");
+    }
+    await btn("Edit");
+    await fill("rel", "Friend");
+    await modalBtn("Save");
+    await page
+      .locator(".panel")
+      .filter({ hasText: "Temporary Person" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete person");
+    await btn("+ Group");
+    await fill("name", "Example Family");
+    for (const input of await page.locator("[name=recipient]").all())
+      await input.check();
+    await modalBtn("Save");
+    const initial = await snapshot();
+    assert.equal(initial.people.length, 2);
+    assert.equal(initial.people[0].relationship, "Friend");
+    assert.equal(initial.groups[0].members.length, 2);
+    assert.equal(
+      await page.evaluate(
+        () =>
+          dateRows(2027).find(
+            (row) =>
+              row.name.startsWith("Alex") && row.name.endsWith("Birthday"),
+          ).date,
+      ),
+      "2027-02-28",
+    );
+    assert.equal(
+      await page.evaluate(
+        () =>
+          dateRows(2027).find((row) => row.name.endsWith("Anniversary")).date,
+      ),
+      "2027-07-12",
+    );
+    await nav("Home");
+    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
+    await btn("+ Occasion");
+    await fill("name", "Example occasion");
+    await fill("date", "2027-08-01");
+    await fill("budget", "100");
+    await modalBtn("Save");
+    await nav("Discover");
+    await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    await btn("Start / resume");
+    const cardHeading = () => page.locator("#sortCardHeading").innerText();
+    const first = await cardHeading();
+    await btn("Note");
+    await fill("detail", "Synthetic observation");
+    await modalBtn("Save");
+    await btn("Don’t know");
+    assert.equal(
+      Object.values((await snapshot()).people[0].ratings)[0],
+      "unknown",
+    );
+    await btn("Undo last choice");
+    assert.equal(await cardHeading(), first);
+    const box = await page.locator("#swipe").boundingBox();
+    await page.mouse.move(box.x + 25, box.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y + 80);
+    await page.mouse.up();
+    assert.equal(Object.values((await snapshot()).people[0].ratings)[0], "yes");
+    const second = await cardHeading();
+    await page.close();
+    page = await context.newPage();
+    watch();
+    await page.goto(url);
+    await nav("Discover");
+    assert.equal(await cardHeading(), second);
+    await page.getByLabel("Person or group").selectOption(initial.people[1].id);
+    await btn("Start / resume");
+    assert.equal(await cardHeading(), first);
+    assert.equal(Object.keys((await snapshot()).people[1].ratings).length, 0);
+    await page.locator("#sortPanel select").first().selectOption("d1");
+    await btn("Start / resume");
+    assert.equal(await page.locator(".choice").count(), 2);
+    await btn("Either / both");
+    await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
+    await btn("Shuffle all");
+    await btn("Lock");
+    const combo = () => page.evaluate(() => structuredClone(studio().cards));
+    const drawn = await combo();
+    await btn("Shuffle all");
+    assert.deepEqual((await combo()).d0, drawn.d0);
+    await btn("Save combination");
+    await modalBtn("Save");
+    await btn("Save my idea");
+    await fill("name", "Joint example gift");
+    await fill("actual", "42");
+    await page.locator("#occ").selectOption((await snapshot()).occasions[0].id);
+    await modalBtn("Save");
+    assert.equal((await snapshot()).gifts[0].recipients.length, 2);
+    await nav("Home");
+    await page.getByRole("button", { name: /Spending/ }).click();
+    assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
+    assert.match(await page.locator("main").innerText(), /Remaining £58\.00/);
+    await nav("Greeting cards");
+    await btn("+ Add");
+    await fill("name", "Year-end greeting");
+    await page.locator("#status").selectOption("Written");
+    await modalBtn("Save");
+    assert.equal((await snapshot()).greetings[0].status, "Written");
+    await btn("Settings");
+    await btn("Manage decks");
+    await btn("+ Deck");
+    await fill("name", "Synthetic pairs");
+    await page.locator("#kind").selectOption("pair");
+    await modalBtn("Save");
+    const customDeck = page
+      .locator(".panel")
+      .filter({ hasText: "Synthetic pairs" });
+    await customDeck
+      .getByRole("button", { name: "+ Card", exact: true })
+      .click();
+    await fill("text", "Test A");
+    await fill("alt", "Test B");
+    await modalBtn("Save");
+    await customDeck
+      .getByRole("button", { name: "Browse", exact: true })
+      .click();
+    await fill("deckSearch", "Test A");
+    await page.getByRole("checkbox", { name: "Test A / Test B" }).check();
+    await modalBtn("Print checked");
+    await page.evaluate(() => {
+      window.print = () => {};
+    });
+    await modalBtn("Print");
+    assert.equal(await page.locator("#print .sheet").count(), 2);
+    assert.equal(
+      await page.locator(".print-back").evaluate((el) => el.style.gridColumn),
+      "3",
+    );
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await page.locator("nav").isVisible(), false);
+    const pdf = await page.pdf({
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
+    assert.match(pdf.toString("latin1"), /\/Count 2\b/);
+    assert.match(pdf.toString("latin1"), /\/MediaBox \[0 0 (595|594)\./);
+    await page.emulateMedia({ media: "screen" });
+
+    await btn("Settings");
+    await fill("key", "synthetic-credential");
+    await btn("Save AI settings");
+    await nav("Discover");
+    await page.getByText("AI inspiration", { exact: true }).click();
+    await page.route("https://api.openai.com/**", (route) =>
+      route.fulfill({
+        json: {
+          choices: [
+            {
+              message: {
+                content: JSON.stringify([
+                  {
+                    title: "Example suggestion",
+                    description: "Test",
+                    cost: "£10",
+                  },
+                ]),
+              },
+            },
+          ],
+        },
+      }),
+    );
+    await btn("Generate ideas");
+    assert.doesNotMatch(
+      await page.locator("#sendPrompt").inputValue(),
+      /Alex Example|Jamie Example/,
+    );
+    await modalBtn("Send to provider");
+    await page.getByRole("heading", { name: "Example suggestion" }).waitFor();
+    await page.unroute("https://api.openai.com/**");
+    await page.route("https://api.openai.com/**", (route) =>
+      route.fulfill({ status: 429, json: {} }),
+    );
+    await btn("Generate ideas");
+    await modalBtn("Send to provider");
+    await page.getByText(/Provider limit reached/).waitFor();
+    await btn("Settings");
+    await page.locator("select").first().selectOption("gemini");
+    await fill("key", "synthetic-credential");
+    await btn("Save AI settings");
+    await nav("Discover");
+    await page.route("https://generativelanguage.googleapis.com/**", (route) =>
+      route.fulfill({
+        json: {
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { text: '[{"title":"Gemini example","description":"Test"}]' },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+    );
+    await btn("Generate ideas");
+    await modalBtn("Send to provider");
+    await page.getByText("Gemini example", { exact: true }).waitFor();
+    assert.equal(
+      await page.evaluate(() => {
+        try {
+          parseIdeas('[{"title":"Malformed","description":12}]');
+          return false;
+        } catch {
+          return true;
+        }
+      }),
+      true,
+    );
+
+    await btn("Settings");
+    const backupEvent = page.waitForEvent("download");
+    await btn("Export backup");
+    const backupFile = await (await backupEvent).path();
+    assert.ok((await stat(backupFile)).size > 0);
+    assert.doesNotMatch(
+      await readFile(backupFile, "utf8"),
+      /synthetic-credential/,
+    );
+    await btn("Export CSV");
+    await page.locator("#csvType").selectOption("spending");
+    const csvEvent = page.waitForEvent("download");
+    await modalBtn("Download");
+    assert.match(
+      await readFile(await (await csvEvent).path(), "utf8"),
+      /Joint example gift.*42/,
+    );
+    await btn("Clear local data");
+    await page.locator("input[type=file]").setInputFiles(backupFile);
+    await page.waitForFunction(
+      () => S.gifts.length === 1 && S.discovery.saved.length === 1,
+    );
+    await page.locator("input[type=file]").setInputFiles({
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from('{"people":[]}'),
+    });
+    assert.equal((await snapshot()).gifts.length, 1);
+
+    await context.setOffline(true);
+    await page.reload();
+    await nav("Presents");
+    assert.match(await page.locator("main").innerText(), /Joint example gift/);
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+    );
+    await context.setOffline(false);
+    newerWorker = true;
+    await page.evaluate(async () =>
+      (await navigator.serviceWorker.ready).update(),
+    );
+    await btn("Update ready · reload");
+    await page.waitForLoadState();
+    assert.equal((await snapshot()).gifts.length, 1);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

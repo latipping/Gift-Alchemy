@@ -1,1 +1,43 @@
-# Gift-Finder
+# Gift Alchemy
+
+Thoughtful gifts. Inspired by people.
+
+Gift Alchemy is a local-first gift planner and card-based discovery app. Start with a person, shuffle a few inspiration decks, or add a present or greeting card directly.
+
+## Open or install
+
+The [Gift Finder GitHub Pages site](https://latipping.github.io/Gift-Finder/) publishes from the root of `main`. The release becomes available there after the development pull request is merged and Pages finishes building. On iPhone, open the site in Safari and use **Share → Add to Home Screen**. Open it online once to install the offline app shell.
+
+## Use the app
+
+- **People** creates profiles and named groups. Dates can be entered as DD/MM or DD/MM/YYYY.
+- **Discover** saves sorting progress per recipient, deck, mode and occasion. Quick shows broad interests, Intelligent prioritises related interests, and Full includes every applicable card. Choose **Review choices** to revisit earlier answers.
+- **Creative combinations** works without a profile or AI. Pick participating decks, lock or replace draws, and save a combination or turn it into a present idea.
+- **Presents** and **Greeting cards** maintain separate records. Select several recipients for a joint gift with one cost.
+- **Home** links to spending, calendar and decks. **Settings** contains backup and restore, CSV exports and optional AI configuration.
+
+Before changing browsers, changing site addresses or clearing website data, export a JSON backup. Keep backups private. They contain personal information. Data lives on the current browser and site origin and can be lost if browser storage is removed. The browser’s profile and device controls provide the access boundary. There is no cloud account or sync.
+
+## AI providers
+
+**Copy AI prompt** works without credentials and lets you review or edit the text before sending it to an external chat. OpenAI and Gemini settings accept your own model and API key. The key lives in session storage and is excluded from backups. Browser calls can fail if the provider blocks the request, the model is unavailable or quota is exhausted. Provider charges may apply. Use the copy workflow in those cases. A commercial deployment should route provider calls through a server with its own authentication and secret storage.
+
+Direct requests show an editable preview. Profile observations and card notes are opt-in. Profiles are labelled by number, but gift, preference and free-text fields may still contain personal information. Review the preview before sending. Suggestions are estimates and the app does not perform live product research.
+
+## Run and test locally
+
+```sh
+python3 -m http.server 3000
+```
+
+Open `http://localhost:3000/`. A secure origin or localhost is needed for the service worker.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Set `CHROMIUM_PATH` to test with an existing Chromium binary. The suite uses a temporary server, synthetic records and mocked provider responses. It also serves the app under `/Gift-Finder/` to check project Pages paths.
+
+Deploy from the repository root on `main` using GitHub Pages. There is no build step or required runtime configuration.

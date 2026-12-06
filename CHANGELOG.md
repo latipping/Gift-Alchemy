@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.1.0
+
+- Imports the supplied prototype and retains all 383 default cards. Adds an interest hierarchy and preserves original card identifiers.
+- Adds resumable sorting, undo after reopening, occasion-specific card notes, preference pair controls and review of earlier choices.
+- Adds configurable combinations, deck locking, manual card selection, saved combinations and group-aware draws.
+- Adds versioned local data, validated backup restore, data clearing, profile export and separate CSV exports.
+- Adds offline shell updates, PNG installation icons, safe-area spacing and improved touch and focus targets.
+- Adds editable AI prompt previews, optional observations, output validation and clearer provider errors.
+- Adds birthday and anniversary entry without a year, spending totals, and printable A4 card fronts and aligned backs.
+- Adds browser regression tests against a GitHub Pages-style subpath.
+
+## 1.0.0
+
+- Supplied V1 prototype with six discovery decks and initial profile, gift, greeting card, calendar, AI, print and backup screens.

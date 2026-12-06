@@ -1,0 +1,8 @@
+node_modules/
+test-results/
+*.local.json
+.env*
+gift-alchemy-backup*.json
+gift-alchemy-profile*.json
+gift-alchemy-original*.json
+gift-alchemy-*.csv

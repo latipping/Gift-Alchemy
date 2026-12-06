@@ -1,0 +1,607 @@
+const $ = (id) => document.getElementById(id),
+  esc = (x) =>
+    String(x ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    ),
+  uid = () =>
+    crypto.randomUUID?.() ||
+    Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+let S,
+  storageError = "";
+try {
+  S = loadState();
+} catch (error) {
+  S = migrateState(emptyState());
+  storageError = error.message;
+}
+let page = "Home",
+  person = "",
+  occasion = "",
+  deck = "d0",
+  mode = "quick",
+  scope = "profile";
+let ideas = [];
+
+function save() {
+  if (storageError) {
+    alert(
+      "Existing data could not be loaded. Export the original data from Settings before replacing it.",
+    );
+    return false;
+  }
+  try {
+    writeState(S);
+    return true;
+  } catch {
+    alert(
+      "Storage is full or unavailable. Export a backup before closing Gift Alchemy.",
+    );
+    return false;
+  }
+}
+function go(p) {
+  page = p;
+  render();
+  window.scrollTo(0, 0);
+}
+function personName(id) {
+  return S.people.find((p) => p.id === id)?.name || "Unknown";
+}
+function recipients(ids) {
+  return (ids || []).map(personName).join(" & ");
+}
+function money(x) {
+  return "£" + Number(x || 0).toFixed(2);
+}
+function opts(a, v) {
+  return a
+    .map(
+      ([id, n]) =>
+        `<option value="${esc(id)}" ${id === v ? "selected" : ""}>${esc(n)}</option>`,
+    )
+    .join("");
+}
+function select(id, a, v) {
+  return `<select id="${id}">${opts(a, v)}</select>`;
+}
+function field(n, id, v = "", type = "text") {
+  return `<label for="${id}">${n}</label><input id="${id}" type="${type}" value="${esc(v)}">`;
+}
+function area(n, id, v = "") {
+  return `<label for="${id}">${n}</label><textarea id="${id}">${esc(v)}</textarea>`;
+}
+function val(id) {
+  return $(id)?.value || "";
+}
+function btn(t, fn, cls = "") {
+  return `<button class="${cls}" onclick="${fn}">${t}</button>`;
+}
+function panel(x) {
+  return `<div class="panel">${x}</div>`;
+}
+function modal(title, html, fn, action = "Save") {
+  $("modal").innerHTML =
+    `<h2 id="modal-title">${title}</h2>${html}<div class="row" style="margin-top:16px">${btn("Cancel", "$('modal').close()", "secondary")}<button id="confirm">${action}</button></div>`;
+  $("confirm").onclick = () => {
+    if (fn() !== false) {
+      if (!save()) return;
+      $("modal").close();
+      render();
+    }
+  };
+  $("modal").showModal();
+}
+function checks(ids = []) {
+  return (
+    S.people
+      .map(
+        (p) =>
+          `<label style="font-size:16px"><input style="width:auto" type="checkbox" name="recipient" value="${esc(p.id)}" ${ids.includes(p.id) ? "checked" : ""}> ${esc(p.name)}</label>`,
+      )
+      .join("") || "Add people first."
+  );
+}
+function selected() {
+  return [...document.querySelectorAll("input[name=recipient]:checked")].map(
+    (x) => x.value,
+  );
+}
+function occOpts() {
+  return [
+    ["", "No specific occasion"],
+    ...S.occasions.map((o) => [
+      o.id,
+      o.name + " " + displayProfileDate(o.date),
+    ]),
+  ];
+}
+function render() {
+  $("nav").innerHTML = [
+    "Home",
+    "People",
+    "Discover",
+    "Presents",
+    "Greeting cards",
+  ]
+    .map(
+      (p, i) =>
+        `<button class="${page === p ? "active" : ""}" ${page === p ? 'aria-current="page"' : ""} onclick="go('${p}')">${["⌂", "♧", "✧", "🎁", "✉"][i]}<br>${p}</button>`,
+    )
+    .join("");
+  $("main").innerHTML =
+    (storageError
+      ? panel(
+          "<strong>Data could not be loaded.</strong> Download the original data in Settings. Saving is paused.",
+        )
+      : "") +
+    (
+      {
+        Home: home,
+        People: people,
+        Discover: discover,
+        Presents: () => records(false),
+        "Greeting cards": () => records(true),
+        Calendar: calendar,
+        Spending: spending,
+        Settings: settings,
+        Decks: decks,
+      }[page] || home
+    )();
+}
+function home() {
+  let total =
+    S.gifts.reduce((a, g) => a + Number(g.actual || 0), 0) +
+    S.greetings.reduce((a, g) => a + Number(g.actual || 0), 0);
+  return `<h2>Your gifting space</h2><div class="grid">${[
+    ["People", S.people.length, "#c8dcc4"],
+    ["Presents", S.gifts.length, "#cddfef"],
+    ["Greeting cards", S.greetings.length, "#eecbd8"],
+    ["Calendar", "Dates", "#f5e8b6"],
+    ["Spending", "GBP", "#e8e9e1"],
+    ["Discover", "Inspire", "#dcd0eb"],
+    ["Decks", "Cards", "#f2d4be"],
+  ]
+    .map(
+      ([n, v, c]) =>
+        `<button class="tile" style="background:${c}" onclick="go('${n}')"><div class="big">${v}</div>${n}</button>`,
+    )
+    .join(
+      "",
+    )}</div>${panel(`<h3>Spending overview</h3><div class="big">${money(total)}</div><small>Actual recorded spending · joint gifts counted once</small>`)}${panel(
+    "<h3>Upcoming dates</h3>" +
+      upcomingDates()
+        .slice(0, 8)
+        .map(
+          (x) => `<p>${esc(displayProfileDate(x.date))} · ${esc(x.name)}</p>`,
+        )
+        .join("") +
+      btn("Calendar", "go('Calendar')"),
+  )}`;
+}
+function people() {
+  return (
+    `<h2>People & groups</h2><div class="row">${btn("+ Person", "editPerson()")}${btn("+ Group", "editGroup()", "secondary")}</div>` +
+    S.people
+      .map((p) =>
+        panel(
+          `<h3>${esc(p.name)}</h3><small>${esc(p.relationship || "")} ${esc(displayProfileDate(p.birthday))}</small><p>${esc(p.notes || "")}</p><div class="row">${btn("Edit", `editPerson('${p.id}')`, "secondary")}${btn("Discover", `chooseDiscovery('person','${p.id}')`)}${btn("Profile", `showProfile('${p.id}')`, "secondary")}</div>`,
+        ),
+      )
+      .join("") +
+    S.groups
+      .map((g) =>
+        panel(
+          `<h3>${esc(g.name)}</h3>${esc(recipients(g.members))}<div class="row">${btn("Edit", `editGroup('${g.id}')`, "secondary")}${btn("Discover", `chooseDiscovery('person','${g.id}')`)}</div>`,
+        ),
+      )
+      .join("")
+  );
+}
+function editPerson(id) {
+  let p = S.people.find((x) => x.id === id) || {
+    id: uid(),
+    ratings: {},
+    details: {},
+  };
+  modal(
+    "Person",
+    field("Name", "name", p.name) +
+      field("Relationship", "rel", p.relationship) +
+      field(
+        "Birthday (DD/MM or DD/MM/YYYY)",
+        "birthday",
+        displayProfileDate(p.birthday),
+      ) +
+      field(
+        "Anniversary (DD/MM or DD/MM/YYYY)",
+        "anniversary",
+        displayProfileDate(p.anniversary),
+      ) +
+      field("Budget (£)", "budget", p.budget, "number") +
+      field("Sizes / useful details", "sizes", p.sizes) +
+      field("Address", "address", p.address) +
+      area("Observations, interests, inspiration and links", "notes", p.notes) +
+      area("Things they want", "wants", p.wants) +
+      area("Things they own or would avoid", "avoid", p.avoid) +
+      field("Favourite shops and styles", "shops", p.shops) +
+      (id
+        ? `<div class="row">${btn("Export profile", `exportProfile('${id}')`, "secondary")}${btn("Delete person", `deletePerson('${id}')`, "danger")}</div>`
+        : ""),
+    () => {
+      if (
+        !val("name").trim() ||
+        !validMonthDay(val("birthday")) ||
+        !validMonthDay(val("anniversary"))
+      )
+        return false;
+      Object.assign(p, {
+        name: val("name").trim(),
+        relationship: val("rel"),
+        birthday: parseProfileDate(val("birthday")),
+        anniversary: parseProfileDate(val("anniversary")),
+        budget: val("budget"),
+        sizes: val("sizes"),
+        address: val("address"),
+        notes: val("notes"),
+        wants: val("wants"),
+        avoid: val("avoid"),
+        shops: val("shops"),
+      });
+      if (!id) S.people.push(p);
+    },
+  );
+}
+function editGroup(id) {
+  let g = S.groups.find((x) => x.id === id) || {
+    id: uid(),
+    members: [],
+    ratings: {},
+    details: {},
+  };
+  modal("Group", field("Name", "name", g.name) + checks(g.members), () => {
+    if (!val("name") || !selected().length) return false;
+    g.name = val("name");
+    g.members = selected();
+    if (!id) S.groups.push(g);
+  });
+}
+function target() {
+  return [...S.people, ...S.groups].find((x) => x.id === person);
+}
+function showProfile(id) {
+  let p = [...S.people, ...S.groups].find((x) => x.id === id);
+  modal(
+    "Profile: " + esc(p.name),
+    S.decks
+      .map(
+        (d) =>
+          `<h3>${esc(d.name)}</h3>` +
+          d.cards
+            .filter((c) => p.ratings?.[c.id])
+            .map(
+              (c) =>
+                `<p>${esc(c.text)} · ${esc(p.ratings[c.id])} ${esc(p.details?.[c.id] || "")}</p>`,
+            )
+            .join(""),
+      )
+      .join("") +
+      S.gifts
+        .filter((g) => g.recipients.includes(id))
+        .map((g) => `<p>Gift: ${esc(g.name)} · ${esc(g.status)}</p>`)
+        .join(""),
+    () => {},
+  );
+}
+const giftStates = [
+    "Idea",
+    "Shortlisted",
+    "Decided",
+    "Ordered / making",
+    "Received / made",
+    "Wrapped",
+    "Given",
+  ],
+  cardStates = [
+    "Required",
+    "To make / buy",
+    "Ready",
+    "Written",
+    "Posted",
+    "Given",
+  ];
+let filterOcc = "";
+function records(greeting) {
+  let a = greeting ? S.greetings : S.gifts;
+  return (
+    `<h2>${greeting ? "Greeting cards" : "Presents"}</h2><div class="row">${btn("+ Add", `editRecord(${greeting})`)}${btn("Calendar", "go('Calendar')", "secondary")}</div><label>Filter occasion</label><select onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts().slice(1)], filterOcc)}</select>` +
+    a
+      .filter((g) => !filterOcc || g.occasion === filterOcc)
+      .map((g) =>
+        panel(
+          `<h3>${esc(g.name)}</h3><p>${esc(recipients(g.recipients))} · ${esc(S.occasions.find((o) => o.id === g.occasion)?.name || "Any occasion")}</p><span class="pill">${esc(g.status)}</span> ${esc(g.method || "")} · ${money(g.actual || g.estimate)}<p>${esc(g.notes || "")}</p><div class="row">${btn("Edit", `editRecord(${greeting},'${g.id}')`, "secondary")}${btn("Next stage", `advance(${greeting},'${g.id}')`)}${!greeting ? `<a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a> <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a> <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a>` : ""}</div>`,
+        ),
+      )
+      .join("")
+  );
+}
+function advance(b, id) {
+  let g = (b ? S.greetings : S.gifts).find((x) => x.id === id),
+    a = b ? cardStates : giftStates;
+  g.status = a[Math.min(a.indexOf(g.status) + 1, a.length - 1)];
+  save();
+  render();
+}
+function editRecord(b, id, idea) {
+  let a = b ? S.greetings : S.gifts,
+    t = target(),
+    g = a.find((x) => x.id === id) || {
+      id: uid(),
+      recipients: t?.members || [person].filter(Boolean),
+      occasion,
+      status: b ? "Required" : "Idea",
+      name: idea?.title || "",
+      notes: idea
+        ? [
+            idea.description,
+            idea.why,
+            idea.interests,
+            idea.emotion,
+            idea.cost,
+            idea.effort,
+            idea.personalisation,
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : "",
+    };
+  modal(
+    b ? "Greeting card" : "Present",
+    field("Name / idea", "name", g.name) +
+      `<label>Recipients (select one or more)</label>${checks(g.recipients)}<label>Occasion</label>${select("occ", occOpts(), g.occasion)}<label>Status</label>${select(
+        "status",
+        (b ? cardStates : giftStates).map((x) => [x, x]),
+        g.status,
+      )}<label>Make or buy</label>${select(
+        "method",
+        [
+          ["", "Undecided"],
+          ["Make", "Make"],
+          ["Buy", "Buy"],
+          ["Other", "Other"],
+        ],
+        g.method,
+      )}` +
+      field("Estimated cost (£)", "estimate", g.estimate, "number") +
+      field("Actual cost (£)", "actual", g.actual, "number") +
+      field(
+        b ? "Posting deadline" : "Gift deadline",
+        "deadline",
+        g.deadline,
+        "date",
+      ) +
+      (b
+        ? area("Postal address", "recordAddress", g.address)
+        : field("Delivery date", "delivery", g.delivery, "date") +
+          field("Order reference", "reference", g.reference) +
+          field("Supplier", "supplier", g.supplier) +
+          field("Product link", "url", g.url) +
+          field("Committed cost (£)", "committed", g.committed, "number")) +
+      area("Notes / feedback / optional scoring", "notes", g.notes) +
+      (id ? btn("Delete", `deleteRecord(${b},'${id}')`, "danger") : ""),
+    () => {
+      if (!val("name").trim()) return false;
+      Object.assign(g, {
+        name: val("name"),
+        recipients: selected(),
+        occasion: val("occ"),
+        status: val("status"),
+        method: val("method"),
+        estimate: val("estimate"),
+        actual: val("actual"),
+        deadline: val("deadline"),
+        url: val("url"),
+        address: val("recordAddress"),
+        delivery: val("delivery"),
+        reference: val("reference"),
+        supplier: val("supplier"),
+        committed: val("committed"),
+        notes: val("notes"),
+      });
+      if (!id) a.push(g);
+    },
+  );
+}
+function deleteRecord(b, id) {
+  if (!confirm("Delete this record?")) return;
+  let k = b ? "greetings" : "gifts";
+  S[k] = S[k].filter((x) => x.id !== id);
+  save();
+  $("modal").close();
+  render();
+}
+function dateRows(year = new Date().getFullYear()) {
+  let a = [{ name: "Christmas", date: `${year}-12-25` }];
+  for (let p of S.people)
+    for (let [k, n] of [
+      ["birthday", "Birthday"],
+      ["anniversary", "Anniversary"],
+    ])
+      if (p[k])
+        a.push({ name: p.name + " · " + n, date: annualDate(p[k], year) });
+  for (let o of S.occasions)
+    if (o.date)
+      a.push({
+        name: o.name,
+        date: o.recurring ? annualDate(o.date, year) : o.date,
+      });
+  return a.sort((x, y) => x.date.localeCompare(y.date));
+}
+function calendar() {
+  return (
+    `<h2>Calendar & occasions</h2><div class="row">${btn("+ Occasion", "editOcc()")}${btn("Print calendar", "printCalendar()", "secondary")}</div>` +
+    panel(
+      dateRows()
+        .map(
+          (x) => `<p>${esc(displayProfileDate(x.date))} · ${esc(x.name)}</p>`,
+        )
+        .join(""),
+    ) +
+    S.occasions
+      .map((o) => {
+        let g = S.gifts.filter((g) => g.occasion === o.id),
+          c = S.greetings.filter((g) => g.occasion === o.id),
+          all = [...g, ...c];
+        return panel(
+          `<h3>${esc(o.name)}</h3>${esc(o.date)}<p>Budget ${money(o.budget)} · Actual ${money(all.reduce((a, x) => a + Number(x.actual || 0), 0))} · Estimated ${money(all.reduce((a, x) => a + Number(x.estimate || 0), 0))}</p>${g.length} presents · ${c.length} cards <div class="row">${btn("Edit", `editOcc('${o.id}')`, "secondary")}</div>`,
+        );
+      })
+      .join("")
+  );
+}
+function editOcc(id) {
+  let o = S.occasions.find((x) => x.id === id) || { id: uid() };
+  modal(
+    "Occasion",
+    field("Name", "name", o.name) +
+      field("Date", "date", o.date, "date") +
+      field("Overall budget (£)", "budget", o.budget, "number") +
+      field("Reminder days before", "reminder", o.reminder || 28, "number") +
+      `<label><input id="recurring" type="checkbox" style="width:auto" ${o.recurring ? "checked" : ""}> Repeat annually</label>`,
+    () => {
+      if (!val("name")) return false;
+      Object.assign(o, {
+        name: val("name"),
+        date: val("date"),
+        budget: val("budget"),
+        reminder: val("reminder"),
+        recurring: $("recurring").checked,
+      });
+      if (!id) S.occasions.push(o);
+    },
+  );
+}
+function decks() {
+  return (
+    `<h2>Card decks</h2>${btn("+ Deck", "editDeck()") + " " + btn("Restore missing defaults", "restoreDefaults()", "secondary")} ${btn("Print decks", "printDecks()", "secondary")}` +
+    S.decks
+      .map((d) =>
+        panel(
+          `<div class="row"><h3>${esc(d.name)}</h3><span class="pill" style="background:${d.color}">${d.cards.length} cards</span></div><div class="row">${btn("Edit deck", `editDeck('${d.id}')`, "secondary")}${btn("+ Card", `editCard('${d.id}')`)}${btn("Browse", `browse('${d.id}')`, "secondary")}${btn("Print", `printDecks('${d.id}')`, "secondary")}</div>`,
+        ),
+      )
+      .join("")
+  );
+}
+function editDeck(id) {
+  let d = S.decks.find((x) => x.id === id) || {
+    id: uid(),
+    cards: [],
+    color: "#dcd0eb",
+  };
+  modal(
+    "Deck",
+    field("Name", "name", d.name) +
+      field("Colour", "color", d.color, "color") +
+      `<label for="kind">Card format</label>${select(
+        "kind",
+        [
+          ["mixed", "Allow either format"],
+          ["single", "Single ideas"],
+          ["pair", "Pairs of alternatives"],
+        ],
+        d.kind || "mixed",
+      )}`,
+    () => {
+      if (!val("name")) return false;
+      d.name = val("name");
+      d.color = val("color");
+      d.kind = val("kind");
+      if (!id) S.decks.push(d);
+    },
+  );
+}
+function editCard(did, cid) {
+  let d = S.decks.find((x) => x.id === did),
+    c = d.cards.find((x) => x.id === cid) || { id: uid() };
+  modal(
+    "Card",
+    field("Text", "text", c.text) +
+      field("Alternative (optional)", "alt", c.alt) +
+      `<label>Available to</label>${select("owner", [["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], c.owner || "")}<label>Parent interest (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
+      (cid ? btn("Delete", `removeCard('${did}','${cid}')`, "danger") : ""),
+    () => {
+      if (!val("text").trim()) return false;
+      if (d.kind === "pair" && !val("alt").trim()) {
+        alert("Enter both alternatives.");
+        return false;
+      }
+      if (d.kind === "single" && val("alt").trim()) {
+        alert("Change the deck format to allow alternatives.");
+        return false;
+      }
+      Object.assign(c, {
+        text: val("text"),
+        alt: val("alt"),
+        owner: val("owner"),
+        parent: val("parent"),
+      });
+      if (!cid) d.cards.push(c);
+    },
+  );
+}
+function removeCard(d, c) {
+  if (confirm("Delete card?")) {
+    S.decks.find((x) => x.id === d).cards = S.decks
+      .find((x) => x.id === d)
+      .cards.filter((x) => x.id !== c);
+    save();
+    $("modal").close();
+    render();
+  }
+}
+function download(name, data, type) {
+  let u = URL.createObjectURL(new Blob([data], { type })),
+    a = document.createElement("a");
+  a.href = u;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+function backup() {
+  download(
+    "gift-alchemy-backup.json",
+    JSON.stringify(S, null, 2),
+    "application/json",
+  );
+  S.settings.lastBackup = new Date().toISOString();
+  save();
+}
+function settings() {
+  return (
+    `<h2>Settings</h2>` +
+    panel(
+      `<h3>AI provider</h3><label>Provider</label><select onchange="S.settings.provider=this.value;S.settings.model=this.value==='gemini'?'gemini-2.5-flash':'gpt-4o-mini';sessionStorage.removeItem('gaKey');save();render()">${opts(
+        [
+          ["openai", "OpenAI"],
+          ["gemini", "Gemini"],
+        ],
+        S.settings.provider,
+      )}</select>${field("Model", "model", S.settings.model)}<label>API key (this browser session only)</label><input type="password" id="key" autocomplete="off" placeholder="Enter API key"><p class="muted">AI sends selected profile information to the chosen provider. Browser API calls may be blocked by provider or browser restrictions. Do not use shared or production keys.</p>${btn("Save AI settings", "storeAISettings()") + " " + btn("Clear API key", "sessionStorage.removeItem('gaKey');$('key').value='';alert('API key cleared')", "secondary")}`,
+    ) +
+    panel(
+      `<h3>Data & backups</h3>${btn("Export backup", "backup()")} ${storageError ? btn("Download original data", "exportOriginal()", "secondary") : ""} ${btn("Clear local data", "clearLocalData()", "danger")} ${btn("Export CSV", "exportCsv()", "secondary")}<label>Restore backup</label><input type="file" accept=".json" onchange="restore(this.files[0]);this.value=''"><p class="muted">Last backup: ${esc(S.settings.lastBackup || "Never")}. Data is stored in this browser. Clearing website data can delete it.</p>`,
+    ) +
+    panel(
+      `${btn("Manage decks", "go('Decks')")}${btn("Calendar", "go('Calendar')", "secondary")}<p>Cloud sync is not enabled in V1.</p>`,
+    )
+  );
+}
