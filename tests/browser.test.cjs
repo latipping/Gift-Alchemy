@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v25", "shell-browser-test-update"),
+          body.toString().replace("shell-v26", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -393,6 +393,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.clock.setFixedTime(new Date(2027, 11, 1, 12));
     await nav("Greeting cards");
     await btn("+ Add");
+    await page.getByText("Occasion (optional)", { exact: true }).click();
     await page.locator("#occ").selectOption("christmas:2027");
     await modalBtn("Cancel");
     assert.equal((await snapshot()).occasions.length, 0);
@@ -834,20 +835,36 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.match(await page.locator("main").innerText(), /Remaining £58\.00/);
     await nav("Greeting cards");
     await btn("+ Add");
-    await fill("name", "Year-end greeting");
+    assert.equal(await page.locator("dialog #name").count(), 0);
     for (const checkbox of await page.locator("dialog [name=recipient]").all())
-      await checkbox.uncheck();
-    await page.locator("dialog [name=recipient]").first().check();
-    await modalBtn("Use saved recipient address");
-    assert.equal(
-      await page.locator("#recordAddress").inputValue(),
-      importedAddress,
-    );
-
-    await page.locator("#status").selectOption("Written");
+      await checkbox.check();
     await modalBtn("Save");
-    assert.equal((await snapshot()).greetings[0].status, "Written");
-    assert.equal((await snapshot()).greetings[0].address, importedAddress);
+    await page.getByRole("heading", { name: "Need a card · 2" }).waitFor();
+    const alexCard = page
+      .locator(".greeting-checklist li")
+      .filter({ hasText: "Alex Example" });
+    await alexCard
+      .getByRole("button", { name: "Mark bought", exact: true })
+      .click();
+    await page.getByRole("heading", { name: "Bought · 1" }).waitFor();
+    await alexCard
+      .getByRole("button", { name: "Mark sent or given", exact: true })
+      .click();
+    await page.getByRole("heading", { name: "Sent or given · 1" }).waitFor();
+    assert.deepEqual(
+      (await snapshot()).greetings.map((card) => [
+        card.recipients,
+        card.status,
+      ]),
+      [
+        [[initial.people[0].id], "Sent or given"],
+        [[initial.people[1].id], "Need a card"],
+      ],
+    );
+    await alexCard.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.locator("#greetingStatus").selectOption("Bought");
+    await modalBtn("Save");
+    await page.getByRole("heading", { name: "Bought · 1" }).waitFor();
     await btn("Settings");
     await btn("Manage decks");
     await btn("Restore defaults");

@@ -642,7 +642,7 @@ function brainstormPanel() {
     }
     <label class="inline-check"><input type="checkbox" ${state.explore ? "checked" : ""} onchange="configureStudio('explore',this.checked)"> Explore outside their usual preferences</label>
     ${saved.map((entry) => `<p>${esc(entry.name)} ${btn("Load", `loadCombination(${entry.index})`, "secondary")}</p>`).join("")}
-    ${btn("Save my idea", "editRecord(false,null,manualIdea())")}</section>`;
+    ${btn("Save my idea", "editGift(null,manualIdea())")}</section>`;
 }
 
 function manualIdea() {

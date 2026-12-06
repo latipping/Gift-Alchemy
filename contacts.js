@@ -155,21 +155,3 @@ function showContactAddresses(addresses) {
     output.append(button);
   }
 }
-
-function useSavedRecipientAddress() {
-  const ids = selected();
-  const addresses = ids.map((id) =>
-    S.people.find((profile) => profile.id === id)?.address?.trim(),
-  );
-  const status = $("savedAddressStatus");
-  if (
-    !addresses.length ||
-    addresses.some((address) => !address || address !== addresses[0])
-  ) {
-    status.textContent =
-      "Choose one recipient with a saved address, or recipients who share the same saved address.";
-    return;
-  }
-  $("recordAddress").value = addresses[0];
-  status.textContent = "Saved address copied.";
-}

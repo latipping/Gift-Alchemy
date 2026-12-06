@@ -1,7 +1,9 @@
 function deadlineRows() {
   return [
     ...S.gifts.filter((gift) => giftPhase(gift) !== "backlog"),
-    ...S.greetings,
+    ...S.greetings.filter(
+      (card) => greetingStage(card.status) !== "Sent or given",
+    ),
   ]
     .filter(
       (record) =>
@@ -112,7 +114,7 @@ function eventPersonGifts() {
     (selectedEvent.occasionId && gift.occasion === selectedEvent.occasionId);
   const linked = gifts.filter(isEventGift);
   const other = gifts.filter((gift) => !isEventGift(gift));
-  const show = (list) => list.map((gift) => recordCard(gift, false)).join("");
+  const show = (list) => list.map((gift) => giftCard(gift)).join("");
   return `${btn(giftBackPage === "Event people" ? "Back to event" : "Back to occasion plan", "go(giftBackPage)", "secondary")}
     <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
     ${linked.length ? `<h3>For this event</h3>${show(linked)}` : ""}
@@ -301,7 +303,9 @@ function exportCsv() {
                 record.name,
                 recipients(record.recipients),
                 S.occasions.find((o) => o.id === record.occasion)?.name,
-                record.status,
+                label === "Greeting card"
+                  ? greetingStage(record.status)
+                  : record.status,
                 record.estimate,
                 record.committed,
                 record.actual,

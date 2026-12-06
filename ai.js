@@ -481,7 +481,7 @@ function rejectIdea(index) {
 }
 
 function saveIdea(index) {
-  editRecord(false, null, ideas[index]);
+  editGift(null, ideas[index]);
 }
 
 function aiPanel() {
