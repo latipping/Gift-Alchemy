@@ -191,7 +191,7 @@ function startSort(redo = false) {
   render();
 }
 
-function rate(value) {
+function rate(value, fromSwipe = false) {
   const card = currentCard();
   const session = sortingSession();
   if (!card || !target()) return;
@@ -201,8 +201,9 @@ function rate(value) {
   session.pos++;
   session.needsPriority = true;
   refreshSort(session);
-  save();
+  const saved = save();
   renderSortFocus();
+  if (saved && fromSwipe) showSwipeFeedback(value);
 }
 
 function undo() {
@@ -267,6 +268,16 @@ document.addEventListener("pointermove", (event) => {
   );
 });
 
+function showSwipeFeedback(value) {
+  const feedback = $("swipeFeedback");
+  if (!feedback) return;
+  feedback.classList.add(value === "yes" ? "swipe-yes" : "swipe-no");
+  feedback.textContent = value === "yes" ? "✓ Yes" : "✕ No";
+  setTimeout(() => {
+    feedback.textContent = "";
+  }, 700);
+}
+
 function finishSwipe(event) {
   if (swipeStart?.id !== event.pointerId) return;
   const { card, x, y } = swipeStart;
@@ -276,10 +287,11 @@ function finishSwipe(event) {
   const dx = event.clientX - x;
   if (
     event.type === "pointerup" &&
+    card === $("swipe") &&
     Math.abs(dx) >= 65 &&
     Math.abs(dx) > Math.abs(event.clientY - y)
   ) {
-    rate(dx > 0 ? "yes" : "no");
+    rate(dx > 0 ? "yes" : "no", true);
   }
 }
 
@@ -335,6 +347,7 @@ function sortingPanel() {
       c
         ? `<p role="status">${session.pos + 1} of ${session.ids.length} · ${esc(d.name)}</p>
       <div class="swipe" id="swipe" style="--deck:${d.color}">
+        <span class="swipe-feedback" id="swipeFeedback" role="status"></span>
         <h4 id="sortCardHeading" tabindex="-1">${esc(c.alt ? "Which would they prefer?" : c.text)}</h4>
         ${
           c.alt
@@ -347,7 +360,7 @@ function sortingPanel() {
       ${c.alt ? "" : `<div class="row sort-actions">${btn("No", "rate('no')", "danger")}${btn("Maybe", "rate('maybe')", "secondary")}${btn("Yes", "rate('yes')")}</div>`}
       <div class="row sort-actions">${btn("Don’t know", "rate('unknown')", "secondary")}${btn("Note", "detail()", "secondary")}${btn("Exclude", "rate('exclude')", "danger")}</div>`
         : session
-          ? '<p role="status">No cards left in this round. Use Review choices to revisit answers.</p>'
+          ? '<p role="status">No cards left in this round. Use Review choices to revisit answers.</p><span class="swipe-feedback" id="swipeFeedback" role="status"></span>'
           : ""
     }
     ${session?.history.length ? `<div class="sort-actions">${btn("Undo last choice", "undo()", "secondary")}</div>` : ""}

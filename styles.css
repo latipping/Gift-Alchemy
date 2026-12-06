@@ -506,3 +506,30 @@ summary {
   padding-inline: 3px;
   overflow-wrap: anywhere;
 }
+
+.swipe {
+  position: relative;
+}
+.swipe-feedback:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.swipe .swipe-feedback {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.swipe-yes {
+  background: #17623c;
+  color: white;
+}
+.swipe-no {
+  background: #a02d40;
+  color: white;
+}
