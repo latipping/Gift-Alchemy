@@ -58,7 +58,7 @@ function promptText(extra = "") {
     previousGifts: S.gifts
       .filter(
         (g) =>
-          g.status === "Given" &&
+          giftPhase(g) === "history" &&
           g.recipients.some((id) => members.some((p) => p.id === id)),
       )
       .map((g) => g.name),

@@ -719,3 +719,42 @@ details .profile-card-group {
   border-radius: 20px;
   padding: 3px 8px;
 }
+
+.gift-views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 14px 0 8px;
+}
+.gift-views button {
+  padding: 7px 3px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.gift-views button[aria-pressed="true"] {
+  background: #365447;
+  color: white;
+}
+.gift-views button span {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #a6b6a64d;
+}
+.gift-actions,
+.gift-shopping,
+.gift-notes {
+  margin-top: 12px;
+}
+.gift-shopping > a {
+  flex: 0 0 auto;
+}
+.gift-notes summary {
+  min-height: 30px;
+  font:
+    600 0.875rem system-ui,
+    sans-serif;
+}
+.gift-notes p {
+  white-space: pre-wrap;
+}
