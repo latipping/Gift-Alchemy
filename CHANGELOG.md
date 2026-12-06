@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Makes the next Christmas selectable in occasion dropdowns and creates a dated plan when first used.
 - Loads a model dropdown in AI Settings after saving an OpenAI or Gemini API key, with manual entry if listing fails.
 - Links calendar events and occasion plans to their people, then to each person’s gifts across all statuses.
 - Adds a dedicated Occasions page and dated plans with optional recipients. Add presents directly to a plan and view them grouped by status.

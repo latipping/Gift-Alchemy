@@ -23,6 +23,7 @@ function restoreDiscovery() {
 }
 
 function chooseDiscovery(key, value) {
+  if (key === "occasion") value = resolveOccasion(value);
   if (
     ["person", "occasion"].includes(key) &&
     value !== (key === "person" ? person : occasion)
@@ -578,7 +579,7 @@ function discover() {
       ],
       person,
     )}</select></label>
-    <label>Occasion <select onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
+    <label>Occasion <select aria-label="Occasion" onchange="chooseDiscovery('occasion',this.value)">${opts(occOpts(), occasion)}</select></label>
     </div>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}
     ${brainstormPanel()}${aiPanel()}`;
