@@ -6,7 +6,7 @@ Gift Alchemy is a local-first gift planner and card-based discovery app. Start w
 
 ## Open or install
 
-The [Gift Finder GitHub Pages site](https://latipping.github.io/Gift-Finder/) publishes from the root of `main`. The release becomes available there after the development pull request is merged and Pages finishes building. On iPhone, open the site in Safari and use **Share → Add to Home Screen**. Open it online once to install the offline app shell.
+The [Gift Alchemy GitHub Pages site](https://latipping.github.io/Gift-Alchemy/) publishes from the root of `main`. The release becomes available there after the development pull request is merged and Pages finishes building. On iPhone, open the site in Safari and use **Share → Add to Home Screen**. Open it online once to install the offline app shell.
 
 ## Use the app
 
@@ -38,6 +38,6 @@ npx playwright install chromium
 npm test
 ```
 
-Set `CHROMIUM_PATH` to test with an existing Chromium binary. The suite uses a temporary server, synthetic records and mocked provider responses. It also serves the app under `/Gift-Finder/` to check project Pages paths.
+Set `CHROMIUM_PATH` to test with an existing Chromium binary. The suite uses a temporary server, synthetic records and mocked provider responses. It also serves the app under `/Gift-Alchemy/` to check project Pages paths.
 
 Deploy from the repository root on `main` using GitHub Pages. There is no build step or required runtime configuration.

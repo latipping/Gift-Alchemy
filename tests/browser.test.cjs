@@ -20,7 +20,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
   const server = createServer(async (req, res) => {
     try {
       const relative = new URL(req.url, "http://localhost").pathname.replace(
-        /^\/Gift-Finder\//,
+        /^\/Gift-Alchemy\//,
         "",
       );
       const path = resolve(root, relative || "index.html");
@@ -50,7 +50,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     isMobile: true,
     hasTouch: true,
   });
-  const url = "http://127.0.0.1:" + server.address().port + "/Gift-Finder/";
+  const url = "http://127.0.0.1:" + server.address().port + "/Gift-Alchemy/";
   const errors = [];
   let page = await context.newPage();
   context.setDefaultTimeout(6500);
