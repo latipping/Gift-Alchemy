@@ -242,6 +242,7 @@ async function restore(file) {
     )
       return;
     writeState(next);
+    if (next.settings.provider !== S.settings.provider) clearAIKey();
     S = next;
     storageError = "";
     restoreDiscovery();
@@ -268,7 +269,7 @@ function clearLocalData() {
     return;
   try {
     localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem("gaKey");
+    clearAIKey();
     S = migrateState(emptyState());
     storageError = "";
     restoreDiscovery();
