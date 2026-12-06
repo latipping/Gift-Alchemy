@@ -23,7 +23,7 @@ header {
   align-items: center;
 }
 header h1 {
-  margin-bottom: 5px;
+  margin: 0;
 }
 h1,
 h2,
@@ -37,9 +37,6 @@ h1 {
 small,
 .muted {
   color: #68776e;
-}
-header small {
-  color: #e2e9dc;
 }
 main {
   max-width: 850px;
@@ -846,4 +843,53 @@ details .profile-card-group {
 .recipient-check {
   font-size: 1rem;
   font-weight: 400;
+}
+
+.contact-import {
+  margin: var(--control-gap) 0 var(--section-gap);
+}
+.contact-import summary {
+  font:
+    600 0.875rem/44px system-ui,
+    sans-serif;
+}
+.contact-import > p {
+  font-size: 0.875rem;
+}
+.contact-import [role="status"]:empty,
+#savedAddressStatus:empty {
+  display: none;
+}
+.contact-import #contactResults {
+  display: grid;
+  gap: var(--control-gap);
+}
+.contact-address-choice {
+  margin-top: var(--control-gap);
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.print-preview-page {
+  display: block;
+  width: min(100%, 600px);
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid #d9ddd4;
+  background: white;
+}
+.print-controls > span {
+  flex: 0 0 auto;
+}
+.print-download:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #e6e9df;
+  text-decoration: none;
+}
+#printStatus:empty {
+  display: none;
 }

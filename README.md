@@ -1,7 +1,5 @@
 # Gift Alchemy
 
-Thoughtful gifts. Inspired by people.
-
 Gift Alchemy is a local-first gift planner and card-based discovery app. Start with a person, shuffle a few inspiration decks, or add a present or greeting card directly.
 
 ## Open or install
@@ -10,12 +8,14 @@ The [Gift Alchemy GitHub Pages site](https://latipping.github.io/Gift-Alchemy/) 
 
 ## Use the app
 
-- **People** creates profiles and named groups. Open **Deck progress** to see which decks each person has started or finished, and continue directly from the tracker. Dates can be entered as DD/MM or DD/MM/YYYY.
+- **People** creates profiles and named groups. Edit a profile and open **Use an address from Contacts** to pick an address where supported or import a shared contact card (.vcf). On iPhone, use Contacts → Share Contact and save the card to Files. The app reads the file locally and copies only the address you choose. Greeting cards can reuse the saved address. Open **Deck progress** to see which decks each person has started or finished, and continue directly from the tracker. Dates can be entered as DD/MM or DD/MM/YYYY.
 - **Discover** saves sorting progress per recipient, deck, mode and occasion. Quick shows the broad cards in each built-in deck. Intelligent keeps every applicable card and moves related cards forward as you answer. For custom decks, set a card’s optional parent to keep it out of the first Quick pass. Full uses deck order. The applicable and unanswered counts are shown separately. Choose **Review choices** to revisit answers.
 - **Occasions** automatically offers plans for upcoming Christmas, birthdays and anniversaries. Open a plan and choose who to buy for to see who still needs a gift. You can also create other dated plans from Home, Presents or Calendar. Open a plan to add gifts with that occasion already selected and see them grouped by status. Add optional recipients to preselect them on new gifts. From Calendar or Home’s upcoming dates, choose an event to see its people, then choose a person to see their gifts at every status. Gifts linked to the event appear first.
 - **Creative combinations** works without a profile or AI. Pick participating decks, lock or replace draws, and save a combination or turn it into a present idea.
 - **Presents** keeps ideas in the recipient’s backlog. Use **Propose for occasion** when you’re ready, or choose an idea from the occasion plan. Once you mark it bought or made, it appears in gift history and stays linked to that occasion for delivery and gifting. Joint gifts use one record and one cost. **Yearly presents** lets you save regular Christmas, birthday or anniversary gifts. Add a reminder to that year’s plan when you’re ready, and pause it by editing the yearly present. **Greeting cards** have their own separate records.
 - **Home** links to spending, calendar and decks. **Settings** contains backup and restore, CSV exports and optional AI configuration.
+
+Use **Preview** in the card or calendar print settings to check the A4 pages. Then choose **Print** or **Download PDF**. On iPhone, open the downloaded PDF in Files and choose **Share → Print** if the in-app print dialog does not open. Print physical cards at actual size and use long-edge duplex when colour backs are included.
 
 Before changing browsers, changing site addresses or clearing website data, export a JSON backup. Keep backups private. They contain personal information. Data lives on the current browser and site origin and can be lost if browser storage is removed. The browser’s profile and device controls provide the access boundary. There is no cloud account or sync.
 
