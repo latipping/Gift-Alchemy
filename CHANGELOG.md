@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Imports a selected address from a contact card or supported contact picker and lets greeting cards reuse the saved address.
 - Limits birthday occasions in Discover to the person selected and clears the choice when you switch recipients.
 - Sorts people alphabetically by displayed name in lists, pickers and occasion checklists.
 - Aligns button sizes and gaps across screens, and gives occasion recipients, gift actions and status sections clearer separation.

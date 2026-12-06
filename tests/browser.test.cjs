@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v21", "shell-browser-test-update"),
+          body.toString().replace("shell-v22", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -285,6 +285,34 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await modalBtn("Cancel");
     await btn("Edit");
     await fill("rel", "Friend");
+    await page
+      .getByText("Use an address from Contacts", { exact: true })
+      .click();
+    await page.locator("#contactFile").setInputFiles({
+      name: "example.vcf",
+      mimeType: "text/vcard",
+      buffer: Buffer.from(
+        [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          "FN:Private fixture name",
+          "item1.ADR;type=HOME:;;12 Synthetic Lane;Exampletown;;AB1 2CD;United Kingdom",
+          "item2.ADR;type=WORK:;;99 Fixture Road;Other Place;;ZZ9 9ZZ;United Kingdom",
+          "EMAIL:private@example.invalid",
+          "END:VCARD",
+          "",
+        ].join("\r\n"),
+      ),
+    });
+    await page.getByRole("button", { name: /Home.*12 Synthetic Lane/ }).click();
+    const importedAddress =
+      "12 Synthetic Lane\nExampletown\nAB1 2CD\nUnited Kingdom";
+    assert.equal(await page.locator("#address").inputValue(), importedAddress);
+    assert.equal(
+      await page.locator("dialog #name").inputValue(),
+      "Alex Example",
+    );
+
     await modalBtn("Save");
     await page
       .locator(".panel")
@@ -300,6 +328,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     const initial = await snapshot();
     assert.equal(initial.people.length, 2);
     assert.equal(initial.people[0].relationship, "Friend");
+    assert.equal(initial.people[0].address, importedAddress);
+    assert.doesNotMatch(
+      JSON.stringify(initial),
+      /private@example\.invalid|99 Fixture Road/,
+    );
+
     assert.equal(initial.groups[0].members.length, 2);
     assert.equal(
       await page.evaluate(
@@ -744,9 +778,19 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("Greeting cards");
     await btn("+ Add");
     await fill("name", "Year-end greeting");
+    for (const checkbox of await page.locator("dialog [name=recipient]").all())
+      await checkbox.uncheck();
+    await page.locator("dialog [name=recipient]").first().check();
+    await modalBtn("Use saved recipient address");
+    assert.equal(
+      await page.locator("#recordAddress").inputValue(),
+      importedAddress,
+    );
+
     await page.locator("#status").selectOption("Written");
     await modalBtn("Save");
     assert.equal((await snapshot()).greetings[0].status, "Written");
+    assert.equal((await snapshot()).greetings[0].address, importedAddress);
     await btn("Settings");
     await btn("Manage decks");
     await btn("Restore defaults");
