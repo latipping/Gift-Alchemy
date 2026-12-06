@@ -86,12 +86,12 @@ function val(id) {
 function btn(t, fn, cls = "") {
   return `<button class="${cls}" onclick="${fn}">${t}</button>`;
 }
-function panel(x) {
-  return `<div class="panel">${x}</div>`;
+function panel(x, extraClass = "") {
+  return `<div class="panel ${extraClass}">${x}</div>`;
 }
 function modal(title, html, fn, action = "Save", afterSave = render) {
   $("modal").innerHTML =
-    `<h2 id="modal-title">${title}</h2>${html}<div class="row" style="margin-top:16px">${btn("Cancel", "$('modal').close()", "secondary")}<button id="confirm">${action}</button></div>`;
+    `<h2 id="modal-title">${title}</h2>${html}<div class="row dialog-actions">${btn("Cancel", "$('modal').close()", "secondary")}<button id="confirm">${action}</button></div>`;
   $("confirm").onclick = () => {
     if (fn() !== false) {
       if (!save()) return;
@@ -106,7 +106,7 @@ function checks(ids = []) {
     S.people
       .map(
         (p) =>
-          `<label style="font-size:16px"><input style="width:auto" type="checkbox" name="recipient" value="${esc(p.id)}" ${ids.includes(p.id) ? "checked" : ""}> ${esc(p.name)}</label>`,
+          `<label class="inline-check recipient-check"><input type="checkbox" name="recipient" value="${esc(p.id)}" ${ids.includes(p.id) ? "checked" : ""}> ${esc(p.name)}</label>`,
       )
       .join("") || "Add people first."
   );
@@ -530,7 +530,7 @@ function deckProgressPage() {
   }));
   const decks = people.flatMap((item) => item.decks);
   return `${btn("Back to People", "go('People')", "secondary")}
-    <h2 class="progress-heading">Deck progress</h2>
+    <h2>Deck progress</h2>
     ${
       people.length
         ? `
@@ -598,8 +598,8 @@ function giftPhase(gift) {
 function records(greeting) {
   if (!greeting) return presentsPage();
   return `<h2>Greeting cards</h2><div class="row">${btn("+ Add", "editRecord(true)")}${btn("Occasions", "go('Occasions')", "secondary")}</div>
-    <label for="greetingOccasion">Filter occasion</label>
-    <select id="greetingOccasion" onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts(false).slice(1)], filterOcc)}</select>
+    <div class="form-field"><label for="greetingOccasion">Filter occasion</label>
+    <select id="greetingOccasion" onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts(false).slice(1)], filterOcc)}</select></div>
     ${S.greetings
       .filter((card) => !filterOcc || card.occasion === filterOcc)
       .map((card) => recordCard(card, true))
@@ -624,7 +624,7 @@ function presentsPage() {
     history: "Bought or made presents will appear here.",
   };
 
-  return `<h2>Presents</h2><div class="row">
+  return `<h2>Presents</h2><div class="gift-toolbar">
     ${btn("+ Save idea", "editRecord(false)")}${btn("Occasions", "go('Occasions')", "secondary")}${btn("Yearly presents", "go('Yearly presents')", "secondary")}</div>
     <div class="gift-views" role="group" aria-label="Present views">
       ${Object.entries(giftPhaseLabels)
@@ -637,9 +637,9 @@ function presentsPage() {
     </div>
     ${
       S.people.length
-        ? `<label for="giftRecipientFilter">Recipient</label>
+        ? `<div class="form-field"><label for="giftRecipientFilter">Recipient</label>
       <select id="giftRecipientFilter" onchange="giftRecipientFilter=this.value;render()">
-        ${opts([["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], giftRecipientFilter)}</select>`
+        ${opts([["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], giftRecipientFilter)}</select></div>`
         : ""
     }
     ${
@@ -677,9 +677,10 @@ function recordCard(g, greeting) {
           ? ""
           : btn("Next stage", `advance(false,'${g.id}')`);
 
-  return panel(`<h3>${esc(g.name)}</h3>
-    ${personAndOccasion ? `<p>${esc(personAndOccasion)}</p>` : ""}
-    <span class="pill">${esc(status)}</span> ${price === undefined ? "" : esc(money(price))}
+  return panel(
+    `<h3>${esc(g.name)}</h3>
+    ${personAndOccasion ? `<p class="gift-recipient">${esc(personAndOccasion)}</p>` : ""}
+    <div class="gift-meta"><span class="pill">${esc(status)}</span>${price === undefined ? "" : `<span>${esc(money(price))}</span>`}</div>
     ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
     <div class="row gift-actions">${controls}${btn("Edit", `editRecord(${greeting},'${g.id}')`, "secondary")}</div>
     ${
@@ -689,7 +690,9 @@ function recordCard(g, greeting) {
       <a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a>
       <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a>
       <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a></div>`
-    }`);
+    }`,
+    "gift-card",
+  );
 }
 
 function proposeGift(id) {
@@ -958,11 +961,11 @@ function occasionPlan() {
   for (const gift of gifts)
     (stages.get(gift.status) ?? stages.get("Idea")).push(gift);
   return `${btn("All occasions", "go('Occasions')", "secondary")}
-    <h2>${esc(plan.name)}</h2>
+    <div class="page-heading"><h2>${esc(plan.name)}</h2>
     <p>${esc(displayProfileDate(plan.date))}${plan.recurring ? " · Repeats annually" : ""}</p>
+    ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}</div>
     ${occasionRecipientsPanel(plan, gifts)}
     ${yearlyGiftReminders(plan)}
-    ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}
     <div class="row">${btn("+ Present", `editRecord(false,null,null,'${plan.id}')`)}
       ${S.gifts.some((gift) => giftPhase(gift) === "backlog") ? btn("Choose from backlog", `chooseBacklogGift('${plan.id}')`, "secondary") : ""}
       ${btn("Edit occasion", `editOcc('${plan.id}')`, "secondary")}</div>
@@ -971,7 +974,7 @@ function occasionPlan() {
         ? [...stages]
             .map(([status, stage]) => {
               return stage.length
-                ? `<section><h3>${esc(status)} · ${stage.length}</h3>
+                ? `<section class="occasion-stage"><h3>${esc(status)} · ${stage.length}</h3>
         ${stage.map((gift) => recordCard(gift, false, plan.id)).join("")}</section>`
                 : "";
             })
