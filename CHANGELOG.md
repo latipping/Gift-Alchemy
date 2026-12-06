@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Removes the built-in Wrapping ideas deck from browsing, sorting, combinations and printing. Older copies are retained in backups for recovery.
 - Remembers separate OpenAI and Gemini API keys on this device across app restarts and keeps them out of backups.
 - Compacts deck cards and count badges, keeps deck actions aligned at phone widths, and aligns the bottom navigation labels.
 - Makes the next Christmas selectable in occasion dropdowns and creates a dated plan when first used.

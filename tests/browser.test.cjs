@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v8", "shell-browser-test-update"),
+          body.toString().replace("shell-v9", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -76,12 +76,18 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.deepEqual(
       await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
-      [134, 20, 110, 69, 27, 23],
+      [134, 20, 110, 69, 27],
     );
     await page.evaluate(() => {
       const legacy = emptyState();
       delete legacy.schemaVersion;
       delete legacy.discovery;
+      legacy.decks.push({
+        id: "d5",
+        name: "Wrapping ideas",
+        color: "#f5e8b6",
+        cards: [{ id: "legacy-wrap", text: "Custom wrapping card", alt: "" }],
+      });
       for (const card of legacy.decks[0].cards) delete card.parent;
       legacy.people.push({
         id: "legacy-person",
@@ -100,6 +106,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       [2, "yes", "d0c0"],
     );
     assert.equal((await snapshot()).schemaVersion, undefined);
+    assert.deepEqual(
+      await page.evaluate(() => [
+        S.decks.some((deck) => deck.id === "d5"),
+        S.retiredWrappingDeck.cards[0].text,
+      ]),
+      [false, "Custom wrapping card"],
+    );
     await page.evaluate(() => localStorage.removeItem("giftAlchemyV1"));
     await page.reload();
     await nav("People");
@@ -367,6 +380,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal((await snapshot()).greetings[0].status, "Written");
     await btn("Settings");
     await btn("Manage decks");
+    await btn("Restore defaults");
+    assert.equal(
+      await page.getByRole("heading", { name: "Wrapping ideas" }).count(),
+      0,
+    );
     for (const width of [320, 375, 430, 850]) {
       await page.setViewportSize({ width, height: 812 });
       const layout = await page
