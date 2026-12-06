@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rebuilds all five default decks with 234 cards, clearer Quick branches and practical ideas for Creative combinations. Original answers are archived, and custom cards are retained.
 - Removes the strapline from the app header and install metadata.
 - Adds A4 print previews and offline PDF downloads for discovery cards and calendars, including aligned duplex card backs.
 - Imports a selected address from a contact card or supported contact picker and lets greeting cards reuse the saved address.
