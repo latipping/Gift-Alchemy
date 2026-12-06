@@ -23,7 +23,7 @@ header {
   align-items: center;
 }
 header h1 {
-  margin-bottom: 5px;
+  margin: 0;
 }
 h1,
 h2,
@@ -37,9 +37,6 @@ h1 {
 small,
 .muted {
   color: #68776e;
-}
-header small {
-  color: #e2e9dc;
 }
 main {
   max-width: 850px;

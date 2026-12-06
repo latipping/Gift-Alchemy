@@ -1,6 +1,6 @@
 # Gift Alchemy product specification
 
-**Thoughtful gifts. Inspired by people.** The GitHub repository is Gift-Alchemy.
+The GitHub repository is Gift-Alchemy.
 
 1. **Product vision.** People should be able to independently discover gifts, understand recipients and organise gifting. Card combinations link interests, preferences, gift types and emotional responses. Advanced options are voluntary.
 2. **Architecture.** Mobile-first, responsive offline PWA for GitHub Pages with iPhone installation, icons, a manifest and safe areas. Use British English, UK dates and GBP. Keep hosting free where practical, personal data separate, and migrations versioned and non-destructive. Support future optional sync and iOS packaging without requiring an account. Keep service-worker releases current.
