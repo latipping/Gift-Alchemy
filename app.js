@@ -167,7 +167,7 @@ function render() {
   ]
     .map(
       (p, i) =>
-        `<button class="${page === p ? "active" : ""}" ${page === p ? 'aria-current="page"' : ""} onclick="go('${p}')">${["⌂", "♧", "✧", "🎁", "✉"][i]}<br>${p}</button>`,
+        `<button class="${page === p ? "active" : ""}" ${page === p ? 'aria-current="page"' : ""} onclick="go('${p}')"><span class="nav-icon" aria-hidden="true">${["⌂", "♧", "✧", "🎁", "✉"][i]}</span><span>${p}</span></button>`,
     )
     .join("");
   $("main").innerHTML =
@@ -588,16 +588,29 @@ function editOcc(id) {
   );
 }
 function decks() {
-  return (
-    `<h2>Card decks</h2>${btn("+ Deck", "editDeck()") + " " + btn("Restore missing defaults", "restoreDefaults()", "secondary")} ${btn("Print decks", "printDecks()", "secondary")}` +
-    S.decks
-      .map((d) =>
-        panel(
-          `<div class="row"><h3>${esc(d.name)}</h3><span class="pill" style="background:${d.color}">${d.cards.length} cards</span></div><div class="row">${btn("Edit deck", `editDeck('${d.id}')`, "secondary")}${btn("+ Card", `editCard('${d.id}')`)}${btn("Browse", `browse('${d.id}')`, "secondary")}${btn("Print", `printDecks('${d.id}')`, "secondary")}</div>`,
-        ),
+  return `<h2>Card decks</h2>
+    <div class="deck-toolbar">
+      ${btn("+ Deck", "editDeck()")}
+      ${btn("Restore defaults", "restoreDefaults()", "secondary")}
+      ${btn("Print decks", "printDecks()", "secondary")}
+    </div>
+    <div class="decks-list">${S.decks
+      .map(
+        (d) => `
+      <article class="panel deck-panel" style="--deck-colour:${d.color}">
+        <div class="deck-heading">
+          <h3>${esc(d.name)}</h3>
+          <span class="pill deck-count">${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"}</span>
+        </div>
+        <div class="deck-actions">
+          ${btn("Edit deck", `editDeck('${d.id}')`, "secondary")}
+          ${btn("+ Card", `editCard('${d.id}')`)}
+          ${btn("Browse", `browse('${d.id}')`, "secondary")}
+          ${btn("Print", `printDecks('${d.id}')`, "secondary")}
+        </div>
+      </article>`,
       )
-      .join("")
-  );
+      .join("")}</div>`;
 }
 function editDeck(id) {
   let d = S.decks.find((x) => x.id === id) || {
