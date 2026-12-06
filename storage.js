@@ -135,6 +135,13 @@ function migrateState(data) {
   for (const key of COLLECTIONS) {
     if (data[key] !== undefined) state[key] = data[key];
   }
+  // Keep the retired deck in backups so custom cards and edits remain recoverable.
+  const wrapping =
+    state.decks.find((deck) => deck.id === "d5") ?? data.retiredWrappingDeck;
+  if (isRecord(wrapping) && wrapping.id === "d5")
+    state.retiredWrappingDeck = wrapping;
+  state.decks = state.decks.filter((deck) => deck.id !== "d5");
+  if (!state.decks.length) state.decks = structuredClone(SEED);
   const defaults = emptyState().settings;
   for (const key of Object.keys(defaults)) {
     if (typeof data.settings?.[key] === typeof defaults[key])
