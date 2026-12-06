@@ -219,17 +219,19 @@ function upcomingAutomaticOccasions() {
     .filter((event) => !existingAutomaticPlan(event));
 }
 
-function occOpts(includeAutomatic = true) {
+function occOpts(includeAutomatic = true, includePlan = () => true) {
   const plans = [
     ...(includeAutomatic ? upcomingAutomaticOccasions() : []),
     ...S.occasions,
   ];
   return [
     ["", "No specific occasion"],
-    ...plans.map((o) => [
-      o.id,
-      o.name + (o.date ? " " + displayProfileDate(o.date) : ""),
-    ]),
+    ...plans
+      .filter(includePlan)
+      .map((o) => [
+        o.id,
+        o.name + (o.date ? " " + displayProfileDate(o.date) : ""),
+      ]),
   ];
 }
 function render() {
