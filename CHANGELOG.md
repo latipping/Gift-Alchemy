@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Turns upcoming Christmas, birthdays and anniversaries into occasion plans automatically. Each plan has a recipient checklist and shows who still needs a gift.
 - Gives Gift Alchemy a new ribboned gift icon for the home screen and browser tabs.
 - Separates presents into a recipient backlog, occasion plans and gift history. Proposing, returning and marking a gift bought or made update the existing record.
 - Shows creative combinations in a compact grid with two cards per row on phones and three on wider screens.

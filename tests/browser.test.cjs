@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v16", "shell-browser-test-update"),
+          body.toString().replace("shell-v17", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -327,11 +327,42 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("button", { name: /Occasions/ }).click();
     await btn("Open plan");
     await page.getByRole("heading", { name: "Christmas 2027" }).waitFor();
+    await btn("Choose recipients");
+    for (const option of await page.locator("dialog [name=recipient]").all())
+      await option.check();
+    await modalBtn("Save");
+    assert.deepEqual(
+      (await snapshot()).occasions[0].recipients,
+      initial.people.map((person) => person.id),
+    );
+    await page.getByText("Who to buy for", { exact: true }).waitFor();
+    assert.equal(
+      await page.getByText("No gift planned", { exact: true }).count(),
+      2,
+    );
+
     await btn("Edit occasion");
     await fill("budget", "100");
     await modalBtn("Save");
     await btn("+ Present");
     assert.equal(await page.locator("dialog #occ").count(), 0);
+    assert.equal(
+      await page.locator("dialog [name=recipient]:checked").count(),
+      0,
+    );
+    await modalBtn("Cancel");
+    await page
+      .locator(".occasion-recipients li")
+      .filter({ hasText: "Jamie Example" })
+      .getByRole("button", { name: "+ Gift", exact: true })
+      .click();
+    assert.deepEqual(
+      await page
+        .locator("dialog [name=recipient]:checked")
+        .evaluateAll((inputs) => inputs.map((input) => input.value)),
+      [initial.people[1].id],
+    );
+
     assert.equal(
       await page.locator("dialog #status").inputValue(),
       "Shortlisted",
@@ -342,6 +373,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("heading", { name: "Decided · 1" }).waitFor();
     await btn("Mark bought");
     await page.getByRole("heading", { name: "Ordered / making · 1" }).waitFor();
+    await page
+      .locator(".occasion-recipients li")
+      .filter({ hasText: "Jamie Example" })
+      .getByText("1 bought or made", { exact: true })
+      .waitFor();
+
     assert.equal(await page.evaluate(() => giftPhase(S.gifts[0])), "history");
     assert.equal((await snapshot()).gifts[0].occasion, christmas);
     await btn("Edit");
@@ -351,11 +388,23 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Edit");
     await modalBtn("Delete");
     await btn("All occasions");
-    await btn("+ Occasion");
-    await fill("name", "Alex’s 2027 birthday");
-    await fill("date", "2027-02-28");
-    await page.locator("[name=recipient]").first().check();
-    await modalBtn("Save");
+    const automaticBirthday = page
+      .locator(".panel")
+      .filter({ hasText: "Alex Example · Birthday" });
+    await automaticBirthday
+      .getByRole("button", { name: "Open plan", exact: true })
+      .click();
+    assert.deepEqual(
+      (await snapshot()).occasions.map((o) => [o.name, o.date]),
+      [
+        ["Christmas 2027", "2027-12-25"],
+        ["Alex Example · Birthday", "2028-02-29"],
+      ],
+    );
+    await page
+      .locator(".occasion-recipients")
+      .getByText("Alex Example", { exact: true })
+      .waitFor();
     await btn("+ Present");
     assert.equal(
       await page.locator("[name=recipient]").first().isChecked(),
@@ -592,7 +641,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await modalBtn("Delete");
     await btn("Back to event");
     await btn("Back to Calendar");
-    await page.getByRole("button", { name: /Alex Example · Birthday/ }).click();
+    await page
+      .getByRole("button", { name: /Alex Example · Birthday/ })
+      .first()
+      .click();
     await btn("Alex Example");
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     await nav("Home");

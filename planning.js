@@ -17,11 +17,7 @@ function deadlineRows() {
 function upcomingDates() {
   const today = new Date();
   const year = today.getFullYear();
-  const localDate = [
-    year,
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
+  const localDate = localCalendarDate(today);
   return [
     ...new Map(
       [...dateRows(year), ...dateRows(year + 1), ...deadlineRows()].map(
@@ -95,15 +91,8 @@ function eventPeople() {
     ${
       row.occasionId
         ? `<p>${btn("Open occasion plan", `openOccasion('${row.occasionId}')`)}</p>`
-        : row.christmasYear
-          ? `<p>${btn("Start Christmas plan", `openChristmasPlan(${row.christmasYear})`)}</p>`
-          : ""
+        : ""
     }`;
-}
-
-function openChristmasPlan(year) {
-  const id = resolveOccasion(`christmas:${year}`);
-  if (save()) openOccasion(id);
 }
 
 function openEventPerson(id, row, backPage) {
