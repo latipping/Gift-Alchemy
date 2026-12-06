@@ -179,6 +179,7 @@ function render() {
       {
         Home: home,
         People: people,
+        Profile: profilePage,
         Discover: discover,
         Presents: () => records(false),
         "Greeting cards": () => records(true),
@@ -309,29 +310,103 @@ function editGroup(id) {
 function target() {
   return [...S.people, ...S.groups].find((x) => x.id === person);
 }
+let profileId;
+
 function showProfile(id) {
-  let p = [...S.people, ...S.groups].find((x) => x.id === id);
-  modal(
-    "Profile: " + esc(p.name),
-    S.decks
+  profileId = id;
+  go("Profile");
+}
+
+function profileCardGroups(profile, answers, headingLevel = "h3") {
+  return S.decks
+    .map((deck) => {
+      const cards = deck.cards.filter(
+        (card) =>
+          (!card.owner || card.owner === profile.id) &&
+          answers.includes(profile.ratings?.[card.id]),
+      );
+      if (!cards.length) return "";
+      return `<section class="profile-card-group"><${headingLevel}>${esc(deck.name)}</${headingLevel}>
+      <ul class="profile-card-list">${cards
+        .map((card) => {
+          const answer = profile.ratings[card.id];
+          const label =
+            answer === "B" && card.alt
+              ? card.alt
+              : answer === "both" && card.alt
+                ? `${card.text} or ${card.alt}`
+                : card.text;
+          const note = profile.details?.[card.id];
+          return `<li><span class="profile-card-label">${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</li>`;
+        })
+        .join("")}</ul>
+    </section>`;
+    })
+    .join("");
+}
+
+function profilePage() {
+  const profile = S.people.find((item) => item.id === profileId);
+  if (!profile) return people();
+  const facts = [
+    ["Birthday", displayProfileDate(profile.birthday)],
+    ["Anniversary", displayProfileDate(profile.anniversary)],
+    [
+      "Gift budget",
+      profile.budget !== "" && profile.budget != null
+        ? money(profile.budget)
+        : "",
+    ],
+  ].filter(([, value]) => value);
+  const notes = [
+    ["Observations", profile.notes],
+    ["Things they want", profile.wants],
+    ["Favourite shops and styles", profile.shops],
+  ].filter(([, value]) => value);
+  const practical = [
+    ["Sizes and useful details", profile.sizes],
+    ["Address", profile.address],
+  ].filter(([, value]) => value);
+  const confirmed = profileCardGroups(profile, ["yes", "A", "B", "both"]);
+  const tentative = profileCardGroups(profile, ["maybe"], "h4");
+  const excluded = profileCardGroups(profile, ["exclude"], "h4");
+  const gifts = S.gifts.filter((gift) => gift.recipients.includes(profile.id));
+  const fields = (entries) =>
+    entries
+      .map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`)
+      .join("");
+
+  return `<section class="profile-overview">
+    ${btn("Back to People", "go('People')", "secondary")}
+    <h2>${esc(profile.name)}</h2>
+    ${profile.relationship ? `<p class="profile-relationship">${esc(profile.relationship)}</p>` : ""}
+    ${facts.length ? `<dl class="profile-facts">${fields(facts)}</dl>` : ""}
+    <div class="row">${btn("Edit profile", `editPerson('${profile.id}')`, "secondary")}
+      ${btn("Discover", `chooseDiscovery('person','${profile.id}')`)}</div>
+  </section>
+  ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
+  ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
+  ${tentative ? `<details class="panel"><summary>Possible interests</summary>${tentative}</details>` : ""}
+  ${
+    excluded || profile.avoid
+      ? `<details class="panel"><summary>Things they own or would avoid</summary>
+    ${profile.avoid ? `<p class="profile-note">${esc(profile.avoid)}</p>` : ""}${excluded}</details>`
+      : ""
+  }
+  ${practical.length ? `<details class="panel"><summary>Practical details</summary><dl class="profile-notes">${fields(practical)}</dl></details>` : ""}
+  ${
+    gifts.length
+      ? `<details class="panel"><summary>Gifts (${gifts.length})</summary>
+    <ul class="profile-gifts">${gifts
       .map(
-        (d) =>
-          `<h3>${esc(d.name)}</h3>` +
-          d.cards
-            .filter((c) => p.ratings?.[c.id])
-            .map(
-              (c) =>
-                `<p>${esc(c.text)} · ${esc(p.ratings[c.id])} ${esc(p.details?.[c.id] || "")}</p>`,
-            )
-            .join(""),
+        (
+          gift,
+        ) => `<li class="row"><span>${esc(gift.name)}<small>${esc(gift.status)}</small></span>
+      ${btn("Edit", `editRecord(false,'${gift.id}')`, "secondary")}</li>`,
       )
-      .join("") +
-      S.gifts
-        .filter((g) => g.recipients.includes(id))
-        .map((g) => `<p>Gift: ${esc(g.name)} · ${esc(g.status)}</p>`)
-        .join(""),
-    () => {},
-  );
+      .join("")}</ul></details>`
+      : ""
+  }`;
 }
 const giftStates = [
     "Idea",

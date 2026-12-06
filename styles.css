@@ -533,3 +533,73 @@ summary {
   background: #a02d40;
   color: white;
 }
+
+.profile-overview h2 {
+  margin: 14px 0 4px;
+}
+.profile-overview .row {
+  margin-top: 12px;
+}
+.profile-relationship {
+  margin: 0;
+  color: #50675b;
+}
+.profile-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 12px 0;
+}
+.profile-facts dt,
+.profile-notes dt {
+  font-weight: 600;
+}
+.profile-facts dd,
+.profile-notes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.profile-notes dd,
+.profile-note {
+  white-space: pre-wrap;
+}
+.profile-notes dd + dt {
+  margin-top: 12px;
+}
+.profile-card-group + .profile-card-group {
+  margin-top: 16px;
+}
+.profile-card-group h3,
+.profile-card-group h4 {
+  margin: 0 0 8px;
+}
+details .profile-card-group {
+  margin-top: 12px;
+}
+.profile-card-list,
+.profile-gifts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.profile-card-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.profile-card-list li {
+  background: #e9eee5;
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 0.875rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.profile-card-list small,
+.profile-gifts small {
+  display: block;
+  white-space: pre-wrap;
+}
+.profile-gifts li + li {
+  margin-top: 6px;
+}
