@@ -383,7 +383,8 @@ function profilePage() {
     ${profile.relationship ? `<p class="profile-relationship">${esc(profile.relationship)}</p>` : ""}
     ${facts.length ? `<dl class="profile-facts">${fields(facts)}</dl>` : ""}
     <div class="row">${btn("Edit profile", `editPerson('${profile.id}')`, "secondary")}
-      ${btn("Discover", `chooseDiscovery('person','${profile.id}')`)}</div>
+      ${btn("Discover", `chooseDiscovery('person','${profile.id}')`)}
+      ${btn("+ Save gift idea", `editRecord(false,null,null,'','${profile.id}')`, "secondary")}</div>
   </section>
   ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
   ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
@@ -396,19 +397,19 @@ function profilePage() {
       : ""
   }
   ${practical.length ? `<details class="panel"><summary>Practical details</summary><dl class="profile-notes">${fields(practical)}</dl></details>` : ""}
-  ${
-    gifts.length
-      ? `<details class="panel"><summary>Gifts (${gifts.length})</summary>
-    <ul class="profile-gifts">${gifts
-      .map(
-        (
-          gift,
-        ) => `<li class="row"><span>${esc(gift.name)}<small>${esc(gift.status)}</small></span>
-      ${btn("Edit", `editRecord(false,'${gift.id}')`, "secondary")}</li>`,
-      )
-      .join("")}</ul></details>`
-      : ""
-  }`;
+  ${profileGiftLists(gifts)}`;
+}
+
+function profileGiftLists(gifts) {
+  return `${Object.entries(giftPhaseLabels)
+    .map(([phase, label]) => {
+      const list = gifts.filter((gift) => giftPhase(gift) === phase);
+      return list.length
+        ? `<details class="panel"><summary>${label} (${list.length})</summary>
+        ${list.map((gift) => recordCard(gift, false)).join("")}</details>`
+        : "";
+    })
+    .join("")}`;
 }
 function progressSummary(decks) {
   return `<span>${decks.filter((item) => item.quickDone).length}/${decks.length} Quick complete</span>
@@ -508,20 +509,187 @@ const giftStates = [
     "Given",
   ];
 let filterOcc = "";
+let giftView = "backlog";
+let giftRecipientFilter = "";
+const giftPhaseLabels = {
+  backlog: "Backlog",
+  proposed: "Occasion plans",
+  history: "Gift history",
+};
+
+function giftPhase(gift) {
+  if (
+    ["Received / made", "Wrapped", "Given"].includes(gift.status) ||
+    (gift.status === "Ordered / making" && gift.method === "Buy")
+  )
+    return "history";
+  return gift.occasion ? "proposed" : "backlog";
+}
+
 function records(greeting) {
-  let a = greeting ? S.greetings : S.gifts;
-  return (
-    `<h2>${greeting ? "Greeting cards" : "Presents"}</h2><div class="row">${btn("+ Add", `editRecord(${greeting})`)}${btn("Occasions", "go('Occasions')", "secondary")}</div><label>Filter occasion</label><select onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts(false).slice(1)], filterOcc)}</select>` +
-    a
-      .filter((g) => !filterOcc || g.occasion === filterOcc)
-      .map((gift) => recordCard(gift, greeting))
-      .join("")
+  if (!greeting) return presentsPage();
+  return `<h2>Greeting cards</h2><div class="row">${btn("+ Add", "editRecord(true)")}${btn("Occasions", "go('Occasions')", "secondary")}</div>
+    <label for="greetingOccasion">Filter occasion</label>
+    <select id="greetingOccasion" onchange="filterOcc=this.value;render()">${opts([["", "All occasions"], ...occOpts(false).slice(1)], filterOcc)}</select>
+    ${S.greetings
+      .filter((card) => !filterOcc || card.occasion === filterOcc)
+      .map((card) => recordCard(card, true))
+      .join("")}`;
+}
+
+function presentsPage() {
+  const gifts = S.gifts.filter(
+    (gift) =>
+      !giftRecipientFilter || gift.recipients.includes(giftRecipientFilter),
+  );
+  const counts = Object.fromEntries(
+    Object.keys(giftPhaseLabels).map((phase) => [
+      phase,
+      gifts.filter((gift) => giftPhase(gift) === phase).length,
+    ]),
+  );
+  const messages = {
+    backlog:
+      "Save an idea here until you’re ready to propose it for an occasion.",
+    proposed: "Presents proposed for an occasion will appear here.",
+    history: "Bought or made presents will appear here.",
+  };
+
+  return `<h2>Presents</h2><div class="row">
+    ${btn("+ Save idea", "editRecord(false)")}${btn("Occasions", "go('Occasions')", "secondary")}</div>
+    <div class="gift-views" role="group" aria-label="Present views">
+      ${Object.entries(giftPhaseLabels)
+        .map(
+          ([phase, label]) =>
+            `<button class="secondary" aria-pressed="${giftView === phase}" onclick="giftView='${phase}';render()">
+          ${label} <span>${counts[phase]}</span></button>`,
+        )
+        .join("")}
+    </div>
+    ${
+      S.people.length
+        ? `<label for="giftRecipientFilter">Recipient</label>
+      <select id="giftRecipientFilter" onchange="giftRecipientFilter=this.value;render()">
+        ${opts([["", "Everyone"], ...S.people.map((p) => [p.id, p.name])], giftRecipientFilter)}</select>`
+        : ""
+    }
+    ${
+      gifts
+        .filter((gift) => giftPhase(gift) === giftView)
+        .map((gift) => recordCard(gift, false))
+        .join("") || `<p>${messages[giftView]}</p>`
+    }`;
+}
+
+function recordCard(g, greeting) {
+  const plannedOccasion = S.occasions.find((o) => o.id === g.occasion);
+  const personAndOccasion = [recipients(g.recipients), plannedOccasion?.name]
+    .filter(Boolean)
+    .join(" · ");
+  const phase = greeting ? "" : giftPhase(g);
+  const status =
+    phase === "backlog"
+      ? "Idea"
+      : phase === "history" && g.status === "Ordered / making"
+        ? "Bought · awaiting delivery"
+        : g.status;
+  const price = [g.actual, g.committed, g.estimate].find(
+    (value) => value !== "" && value != null,
+  );
+  const controls = greeting
+    ? btn("Next stage", `advance(true,'${g.id}')`)
+    : phase === "backlog"
+      ? btn("Propose for occasion", `proposeGift('${g.id}')`)
+      : phase === "proposed"
+        ? `${btn(g.method === "Make" ? "Mark made" : "Mark bought", `markGiftAcquired('${g.id}')`)}
+        ${btn("Move occasion", `proposeGift('${g.id}')`, "secondary")}
+        ${btn("Return to backlog", `returnGiftToBacklog('${g.id}')`, "secondary")}`
+        : g.status === "Given"
+          ? ""
+          : btn("Next stage", `advance(false,'${g.id}')`);
+
+  return panel(`<h3>${esc(g.name)}</h3>
+    ${personAndOccasion ? `<p>${esc(personAndOccasion)}</p>` : ""}
+    <span class="pill">${esc(status)}</span> ${price === undefined ? "" : esc(money(price))}
+    ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
+    <div class="row gift-actions">${controls}${btn("Edit", `editRecord(${greeting},'${g.id}')`, "secondary")}</div>
+    ${
+      greeting
+        ? ""
+        : `<div class="row gift-shopping">
+      <a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a>
+      <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a>
+      <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a></div>`
+    }`);
+}
+
+function proposeGift(id) {
+  const gift = S.gifts.find((item) => item.id === id);
+  if (!gift || giftPhase(gift) === "history") return;
+  const move = Boolean(gift.occasion);
+  modal(
+    move ? "Move to another occasion" : "Propose for an occasion",
+    `<p>${esc(gift.name)}</p><label for="proposalOccasion">Occasion</label>
+    ${select("proposalOccasion", [["", "Choose an occasion"], ...occOpts().slice(1)], gift.occasion)}`,
+    () => {
+      const selection = val("proposalOccasion");
+      if (!selection) return false;
+      gift.occasion = resolveOccasion(selection);
+      if (!move && gift.status !== "Ordered / making")
+        gift.status = "Shortlisted";
+      if (page === "Presents") giftView = "proposed";
+    },
+    move ? "Move present" : "Propose",
   );
 }
-function recordCard(g, greeting, planId = "") {
-  return panel(
-    `<h3>${esc(g.name)}</h3><p>${esc(recipients(g.recipients))} · ${esc(S.occasions.find((o) => o.id === g.occasion)?.name || "Any occasion")}</p><span class="pill">${esc(g.status)}</span> ${esc(g.method || "")} · ${money(g.actual || g.estimate)}<p>${esc(g.notes || "")}</p><div class="row">${btn("Edit", `editRecord(${greeting},'${g.id}',null,'${planId}')`, "secondary")}${btn("Next stage", `advance(${greeting},'${g.id}')`)}${!greeting ? `<a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a> <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a> <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a>` : ""}</div>`,
+
+function chooseBacklogGift(occasionId) {
+  const backlog = S.gifts.filter((gift) => giftPhase(gift) === "backlog");
+  modal(
+    "Choose from backlog",
+    `<label for="backlogGift">Gift idea</label>
+    ${select(
+      "backlogGift",
+      [
+        ["", "Choose a gift idea"],
+        ...backlog.map((gift) => [
+          gift.id,
+          [gift.name, recipients(gift.recipients)].filter(Boolean).join(" · "),
+        ]),
+      ],
+      "",
+    )}`,
+    () => {
+      const gift = backlog.find((item) => item.id === val("backlogGift"));
+      if (!gift) return false;
+      gift.occasion = occasionId;
+      gift.status = "Shortlisted";
+    },
+    "Propose",
   );
+}
+
+function returnGiftToBacklog(id) {
+  const gift = S.gifts.find((item) => item.id === id);
+  if (!gift || giftPhase(gift) !== "proposed") return;
+  gift.occasion = "";
+  gift.status = "Idea";
+  if (page === "Presents") giftView = "backlog";
+  save();
+  render();
+}
+
+function markGiftAcquired(id) {
+  const gift = S.gifts.find((item) => item.id === id);
+  if (!gift || giftPhase(gift) !== "proposed") return;
+  if (gift.method === "Make") gift.status = "Received / made";
+  else {
+    gift.method = "Buy";
+    gift.status = "Ordered / making";
+  }
+  if (page === "Presents") giftView = "history";
+  save();
+  render();
 }
 function advance(b, id) {
   let g = (b ? S.greetings : S.gifts).find((x) => x.id === id),
@@ -530,16 +698,22 @@ function advance(b, id) {
   save();
   render();
 }
-function editRecord(b, id, idea, planId = "") {
+function editRecord(b, id, idea, planId = "", recipientId = "") {
   let a = b ? S.greetings : S.gifts,
     t = target(),
     g = a.find((x) => x.id === id) || {
       id: uid(),
       recipients: planId
         ? (S.occasions.find((item) => item.id === planId)?.recipients ?? [])
-        : t?.members || [person].filter(Boolean),
-      occasion: planId || (page === "Discover" ? occasion : filterOcc),
-      status: b ? "Required" : "Idea",
+        : recipientId
+          ? [recipientId]
+          : b || page === "Discover"
+            ? t?.members || [person].filter(Boolean)
+            : !b && giftRecipientFilter
+              ? [giftRecipientFilter]
+              : [],
+      occasion: planId || (b ? filterOcc : ""),
+      status: b ? "Required" : planId ? "Shortlisted" : "Idea",
       name: idea?.title || "",
       notes: idea
         ? [
@@ -555,47 +729,68 @@ function editRecord(b, id, idea, planId = "") {
             .join("\n")
         : "",
     };
+  const quickIdea = !b && !id && !planId;
+  const statuses = b
+    ? cardStates
+    : g.occasion
+      ? giftStates
+      : giftStates.filter(
+          (status) =>
+            status === g.status ||
+            ["Idea", "Received / made", "Wrapped", "Given"].includes(status),
+        );
   modal(
-    b ? "Greeting card" : "Present",
+    b ? "Greeting card" : quickIdea ? "Save gift idea" : "Present",
     field("Name / idea", "name", g.name) +
-      `<label>Recipients (select one or more)</label>${checks(g.recipients)}<label for="occ">Occasion</label>${select("occ", occOpts(), g.occasion)}<label for="status">Status</label>${select(
-        "status",
-        (b ? cardStates : giftStates).map((x) => [x, x]),
-        g.status,
-      )}<label>Make or buy</label>${select(
-        "method",
-        [
-          ["", "Undecided"],
-          ["Make", "Make"],
-          ["Buy", "Buy"],
-          ["Other", "Other"],
-        ],
-        g.method,
-      )}` +
-      field("Estimated cost (£)", "estimate", g.estimate, "number") +
-      field("Actual cost (£)", "actual", g.actual, "number") +
-      field(
-        b ? "Posting deadline" : "Gift deadline",
-        "deadline",
-        g.deadline,
-        "date",
-      ) +
+      `<label>Recipients (select one or more)</label>${checks(g.recipients)}` +
       (b
-        ? area("Postal address", "recordAddress", g.address)
-        : field("Delivery date", "delivery", g.delivery, "date") +
-          field("Order reference", "reference", g.reference) +
-          field("Supplier", "supplier", g.supplier) +
-          field("Product link", "url", g.url) +
-          field("Committed cost (£)", "committed", g.committed, "number")) +
-      area("Notes / feedback / optional scoring", "notes", g.notes) +
+        ? `<label for="occ">Occasion</label>${select("occ", occOpts(), g.occasion)}`
+        : "") +
+      (!quickIdea
+        ? `<label for="status">Status</label>${select(
+            "status",
+            statuses.map((x) => [x, x]),
+            g.status,
+          )}`
+        : "") +
+      (!quickIdea
+        ? `<label for="method">Make or buy</label>${select(
+            "method",
+            [
+              ["", "Undecided"],
+              ["Make", "Make"],
+              ["Buy", "Buy"],
+              ["Other", "Other"],
+            ],
+            g.method,
+          )}`
+        : "") +
+      field("Estimated cost (£)", "estimate", g.estimate, "number") +
+      (!quickIdea
+        ? field("Actual cost (£)", "actual", g.actual, "number") +
+          field(
+            b ? "Posting deadline" : "Gift deadline",
+            "deadline",
+            g.deadline,
+            "date",
+          ) +
+          (b
+            ? area("Postal address", "recordAddress", g.address)
+            : field("Delivery date", "delivery", g.delivery, "date") +
+              field("Order reference", "reference", g.reference) +
+              field("Supplier", "supplier", g.supplier) +
+              field("Product link", "url", g.url) +
+              field("Committed cost (£)", "committed", g.committed, "number"))
+        : "") +
+      area("Notes", "notes", g.notes) +
       (id ? btn("Delete", `deleteRecord(${b},'${id}')`, "danger") : ""),
     () => {
       if (!val("name").trim()) return false;
       Object.assign(g, {
         name: val("name"),
         recipients: selected(),
-        occasion: resolveOccasion(val("occ")),
-        status: val("status"),
+        occasion: b ? resolveOccasion(val("occ")) : g.occasion,
+        status: val("status") || g.status,
         method: val("method"),
         estimate: val("estimate"),
         actual: val("actual"),
@@ -609,6 +804,7 @@ function editRecord(b, id, idea, planId = "") {
         notes: val("notes"),
       });
       if (!id) a.push(g);
+      if (!b && page === "Presents") giftView = giftPhase(g);
     },
   );
 }
@@ -686,6 +882,7 @@ function occasionPlan() {
     ${eventRecipientButtons({ name: plan.name, date: plan.date, occasionId: plan.id }, "Occasion plan")}
     ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}
     <div class="row">${btn("+ Present", `editRecord(false,null,null,'${plan.id}')`)}
+      ${S.gifts.some((gift) => giftPhase(gift) === "backlog") ? btn("Choose from backlog", `chooseBacklogGift('${plan.id}')`, "secondary") : ""}
       ${btn("Edit occasion", `editOcc('${plan.id}')`, "secondary")}</div>
     ${
       gifts.length

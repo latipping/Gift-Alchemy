@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v14", "shell-browser-test-update"),
+          body.toString().replace("shell-v16", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -290,7 +290,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "2027-07-12",
     );
     await page.clock.setFixedTime(new Date(2027, 11, 1, 12));
-    await nav("Presents");
+    await nav("Greeting cards");
     await btn("+ Add");
     await page.locator("#occ").selectOption("christmas:2027");
     await modalBtn("Cancel");
@@ -331,13 +331,19 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await fill("budget", "100");
     await modalBtn("Save");
     await btn("+ Present");
-    assert.equal(await page.locator("#occ").inputValue(), christmas);
+    assert.equal(await page.locator("dialog #occ").count(), 0);
+    assert.equal(
+      await page.locator("dialog #status").inputValue(),
+      "Shortlisted",
+    );
     await fill("name", "Example Christmas present");
     await page.locator("#status").selectOption("Decided");
     await modalBtn("Save");
     await page.getByRole("heading", { name: "Decided · 1" }).waitFor();
-    await btn("Next stage");
+    await btn("Mark bought");
     await page.getByRole("heading", { name: "Ordered / making · 1" }).waitFor();
+    assert.equal(await page.evaluate(() => giftPhase(S.gifts[0])), "history");
+    assert.equal((await snapshot()).gifts[0].occasion, christmas);
     await btn("Edit");
     await page.locator("#status").selectOption("Shortlisted");
     await modalBtn("Save");
@@ -510,15 +516,52 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await modalBtn("Save");
     await btn("Save my idea");
     await fill("name", "Joint example gift");
-    await fill("actual", "42");
-    await page.locator("#occ").selectOption((await snapshot()).occasions[0].id);
+    assert.equal(await page.locator("dialog #occ").count(), 0);
     await modalBtn("Save");
     assert.equal((await snapshot()).gifts[0].recipients.length, 2);
+    assert.equal((await snapshot()).gifts[0].occasion, "");
+    const giftId = (await snapshot()).gifts[0].id;
     await nav("Presents");
-    await btn("+ Add");
+    await btn("Propose for occasion");
+    await page.locator("#proposalOccasion").selectOption(christmas);
+    await modalBtn("Propose");
+    assert.equal((await snapshot()).gifts[0].occasion, christmas);
+    await btn("Return to backlog");
+    assert.equal((await snapshot()).gifts[0].occasion, "");
+    await btn("Occasions");
+    await page
+      .locator(".panel")
+      .filter({ hasText: "Christmas 2027" })
+      .getByRole("button", { name: "Open plan" })
+      .click();
+    await btn("Choose from backlog");
+    await page.locator("#backlogGift").selectOption(giftId);
+    await modalBtn("Propose");
+    await btn("Edit");
+    await fill("actual", "42");
+    await modalBtn("Save");
+    await btn("Mark bought");
+    assert.equal((await snapshot()).gifts.length, 1);
+    assert.deepEqual(
+      (await snapshot()).gifts.map((gift) => [
+        gift.id,
+        gift.occasion,
+        gift.actual,
+      ]),
+      [[giftId, christmas, "42"]],
+    );
+    await nav("Presents");
+    await page.getByRole("button", { name: /Gift history/ }).click();
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await btn("+ Save idea");
     await fill("name", "Already given test gift");
-    await page.locator("[name=recipient]").last().uncheck();
     await page.locator("[name=recipient]").first().check();
+    await modalBtn("Save");
+    await page
+      .locator(".panel")
+      .filter({ hasText: "Already given test gift" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
     await page.locator("#status").selectOption("Given");
     await modalBtn("Save");
     await nav("Home");
@@ -858,7 +901,33 @@ test("release workflows at a GitHub Pages project subpath", async () => {
 
     await context.setOffline(true);
     await page.reload();
+    assert.deepEqual(
+      await page.evaluate(async () => {
+        const manifest = await (await fetch("manifest.json")).json();
+        const paths = [
+          document.querySelector('link[rel="icon"]').href,
+          document.querySelector('link[rel="apple-touch-icon"]').href,
+          ...manifest.icons.map((icon) => icon.src),
+        ];
+        return Promise.all(
+          paths.map(async (path) => {
+            const response = await fetch(path);
+            const icon = await createImageBitmap(await response.blob());
+            const dimensions = [icon.width, icon.height];
+            icon.close();
+            return dimensions;
+          }),
+        );
+      }),
+      [
+        [32, 32],
+        [180, 180],
+        [192, 192],
+        [512, 512],
+      ],
+    );
     await nav("Presents");
+    await page.getByRole("button", { name: /Gift history/ }).click();
     assert.match(await page.locator("main").innerText(), /Joint example gift/);
     assert.equal(
       await page.evaluate(
