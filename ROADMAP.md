@@ -2,7 +2,7 @@
 
 ## Current decks
 
-The five default decks now contain 234 cards built around short Quick rounds and more specific follow-ups. The original cards and answers are kept in backups. Profiles show previous positive and tentative answers separately, and the new rounds use the redesigned cards.
+The five decks have returned to the original pre-redesign lists, with the hierarchy previously used by Quick and Intelligent. Answers from the temporary redesigned lists are archived.
 
 ## Prototype audit
 
