@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gives Gift Alchemy a new ribboned gift icon for the home screen and browser tabs.
 - Separates presents into a recipient backlog, occasion plans and gift history. Proposing, returning and marking a gift bought or made update the existing record.
 - Shows creative combinations in a compact grid with two cards per row on phones and three on wider screens.
 - Adds deck progress to each profile and a People dashboard with Quick and whole-deck completion totals.
