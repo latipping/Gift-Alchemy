@@ -430,3 +430,9 @@ summary {
     transform: none;
   }
 }
+
+.event-row {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

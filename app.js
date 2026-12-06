@@ -151,6 +151,8 @@ function render() {
         Presents: () => records(false),
         "Greeting cards": () => records(true),
         Calendar: calendar,
+        "Event people": eventPeople,
+        "Person gifts": eventPersonGifts,
         Occasions: occasionsPage,
         "Occasion plan": occasionPlan,
         Spending: spending,
@@ -181,12 +183,7 @@ function home() {
       "",
     )}</div>${panel(`<h3>Spending overview</h3><div class="big">${money(total)}</div><small>Actual recorded spending · joint gifts counted once</small>`)}${panel(
     "<h3>Upcoming dates</h3>" +
-      upcomingDates()
-        .slice(0, 8)
-        .map(
-          (x) => `<p>${esc(displayProfileDate(x.date))} · ${esc(x.name)}</p>`,
-        )
-        .join("") +
+      upcomingDates().slice(0, 8).map(calendarEventRow).join("") +
       btn("Calendar", "go('Calendar')"),
   )}`;
 }
@@ -435,21 +432,37 @@ function deleteRecord(b, id) {
   render();
 }
 function dateRows(year = new Date().getFullYear()) {
-  let a = [{ name: "Christmas", date: `${year}-12-25` }];
-  for (let p of S.people)
-    for (let [k, n] of [
+  const christmas = `${year}-12-25`;
+  const rows = S.occasions
+    .filter((o) => o.date)
+    .map((o) => ({
+      name: o.name,
+      date: o.recurring ? annualDate(o.date, year) : o.date,
+      occasionId: o.id,
+    }));
+  if (
+    !rows.some(
+      (row) =>
+        row.date === christmas &&
+        /^Christmas(?: day)?(?: \d{4})?$/i.test(row.name.trim()),
+    )
+  ) {
+    rows.push({ name: "Christmas", date: christmas });
+  }
+  for (const profile of S.people) {
+    for (const [field, label] of [
       ["birthday", "Birthday"],
       ["anniversary", "Anniversary"],
-    ])
-      if (p[k])
-        a.push({ name: p.name + " · " + n, date: annualDate(p[k], year) });
-  for (let o of S.occasions)
-    if (o.date)
-      a.push({
-        name: o.name,
-        date: o.recurring ? annualDate(o.date, year) : o.date,
-      });
-  return a.sort((x, y) => x.date.localeCompare(y.date));
+    ]) {
+      if (profile[field])
+        rows.push({
+          name: profile.name + " · " + label,
+          date: annualDate(profile[field], year),
+          personId: profile.id,
+        });
+    }
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
 let planId = "";
 
@@ -487,7 +500,7 @@ function occasionPlan() {
   return `${btn("All occasions", "go('Occasions')", "secondary")}
     <h2>${esc(plan.name)}</h2>
     <p>${esc(displayProfileDate(plan.date))}${plan.recurring ? " · Repeats annually" : ""}</p>
-    ${plan.recipients?.length ? `<p>${esc(recipients(plan.recipients))}</p>` : ""}
+    ${eventRecipientButtons({ name: plan.name, date: plan.date, occasionId: plan.id }, "Occasion plan")}
     ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}
     <div class="row">${btn("+ Present", `editRecord(false,null,null,'${plan.id}')`)}
       ${btn("Edit occasion", `editOcc('${plan.id}')`, "secondary")}</div>
@@ -509,11 +522,9 @@ function calendar() {
   return `<h2>Calendar</h2><div class="row">${btn("+ Occasion", "editOcc()")}
     ${btn("Occasions", "go('Occasions')", "secondary")}${btn("Print calendar", "printCalendar()", "secondary")}</div>
     ${panel(
-      dateRows()
-        .map(
-          (row) =>
-            `<p>${esc(displayProfileDate(row.date))} · ${esc(row.name)}</p>`,
-        )
+      [...dateRows(), ...deadlineRows()]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(calendarEventRow)
         .join(""),
     )}`;
 }

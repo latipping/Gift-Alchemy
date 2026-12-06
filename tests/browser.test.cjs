@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v3", "shell-browser-test-update"),
+          body.toString().replace("shell-v4", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -285,6 +285,44 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.locator("#occ").selectOption((await snapshot()).occasions[0].id);
     await modalBtn("Save");
     assert.equal((await snapshot()).gifts[0].recipients.length, 2);
+    await nav("Presents");
+    await btn("+ Add");
+    await fill("name", "Already given test gift");
+    await page.locator("[name=recipient]").last().uncheck();
+    await page.locator("[name=recipient]").first().check();
+    await page.locator("#status").selectOption("Given");
+    await modalBtn("Save");
+    await nav("Home");
+    await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
+    await page
+      .getByRole("button", { name: /25\/12\/2027.*Christmas 2027/ })
+      .click();
+    await page.getByRole("heading", { name: "People", exact: true }).waitFor();
+    await btn("Jamie Example");
+    await page
+      .getByRole("heading", { name: "Gifts for Jamie Example" })
+      .waitFor();
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    assert.equal(
+      await page
+        .getByRole("heading", { name: "Already given test gift" })
+        .count(),
+      0,
+    );
+    await btn("Back to event");
+    await btn("Alex Example");
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    const givenGift = page
+      .locator(".panel")
+      .filter({ hasText: "Already given test gift" });
+    assert.match(await givenGift.innerText(), /Given/);
+    await givenGift.getByRole("button", { name: "Edit", exact: true }).click();
+    await modalBtn("Delete");
+    await btn("Back to event");
+    await btn("Back to Calendar");
+    await page.getByRole("button", { name: /Alex Example · Birthday/ }).click();
+    await btn("Alex Example");
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     await nav("Home");
     await page.getByRole("button", { name: /Spending/ }).click();
     assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
