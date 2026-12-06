@@ -1,4 +1,4 @@
-const CACHE = "gift-alchemy-shell-v14";
+const CACHE = "gift-alchemy-shell-v15";
 const SHELL = [
   "./",
   "./index.html",
