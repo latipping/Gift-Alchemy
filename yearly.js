@@ -134,7 +134,7 @@ function yearlyGiftList(rules) {
 }
 
 function yearlyGiftsPage() {
-  return `${btn("Back to Presents", "go('Presents')", "secondary")}<h2 class="progress-heading">Yearly presents</h2>
+  return `${btn("Back to Presents", "go('Presents')", "secondary")}<h2>Yearly presents</h2>
     <p>Save a regular gift once. It will appear as a reminder in each year’s occasion plan.</p>
     ${btn("+ Yearly present", "editYearlyGift()")}
     ${S.yearlyGifts.length ? panel(yearlyGiftList(S.yearlyGifts)) : "<p>No yearly presents yet.</p>"}`;

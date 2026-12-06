@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v18", "shell-browser-test-update"),
+          body.toString().replace("shell-v19", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -59,11 +59,24 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     page.on("dialog", (dialog) => dialog.accept());
   }
   watch();
-  const nav = (label) =>
-    page
+  const nav = async (label) => {
+    await page
       .locator("nav")
       .getByRole("button", { name: new RegExp(label) })
       .click();
+    const layout = await page.locator("main").evaluate((main) => ({
+      spacing: getComputedStyle(main).rowGap,
+      buttonsFit: [...main.querySelectorAll("button")]
+        .filter((button) => button.checkVisibility())
+        .every((button) => button.getBoundingClientRect().height >= 44),
+      pageFits: document.documentElement.scrollWidth <= innerWidth,
+    }));
+    assert.deepEqual(
+      layout,
+      { spacing: "16px", buttonsFit: true, pageFits: true },
+      label,
+    );
+  };
   const btn = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   const modalBtn = (name) =>
@@ -371,6 +384,33 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.locator("#status").selectOption("Decided");
     await modalBtn("Save");
     await page.getByRole("heading", { name: "Decided · 1" }).waitFor();
+    const occasionLayout = await page.locator("main").evaluate((main) => {
+      const stage = main.querySelector(".occasion-stage");
+      const actions = stage.previousElementSibling;
+      const recipients = main
+        .querySelector(".occasion-recipients")
+        .closest(".panel");
+      const card = stage.querySelector(".gift-card");
+      return {
+        beforeActions:
+          actions.getBoundingClientRect().top -
+          recipients.getBoundingClientRect().bottom,
+        beforeStage:
+          stage.getBoundingClientRect().top -
+          actions.getBoundingClientRect().bottom,
+        recipientToStatus:
+          card.querySelector(".gift-meta").getBoundingClientRect().top -
+          card.querySelector(".gift-recipient").getBoundingClientRect().bottom,
+        actionGap: getComputedStyle(card.querySelector(".gift-actions")).gap,
+      };
+    });
+    assert.deepEqual(occasionLayout, {
+      beforeActions: 16,
+      beforeStage: 16,
+      recipientToStatus: 12,
+      actionGap: "8px",
+    });
+
     await btn("Mark bought");
     await page.getByRole("heading", { name: "Ordered / making · 1" }).waitFor();
     await page
