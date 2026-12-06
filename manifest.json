@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Gift Alchemy",
+  "short_name": "Gift Alchemy",
+  "description": "Thoughtful gifts. Inspired by people.",
+  "lang": "en-GB",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8f6f0",
+  "theme_color": "#365447",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
