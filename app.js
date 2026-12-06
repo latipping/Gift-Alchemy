@@ -341,7 +341,8 @@ function editPerson(id) {
       ) +
       field("Budget (£)", "budget", p.budget, "number") +
       field("Sizes / useful details", "sizes", p.sizes) +
-      field("Address", "address", p.address) +
+      area("Address", "address", p.address) +
+      contactAddressControls() +
       area("Observations, interests, inspiration and links", "notes", p.notes) +
       area("Things they want", "wants", p.wants) +
       area("Things they own or would avoid", "avoid", p.avoid) +
@@ -864,7 +865,9 @@ function editRecord(b, id, idea, planId = "", recipientId = "") {
             "date",
           ) +
           (b
-            ? area("Postal address", "recordAddress", g.address)
+            ? area("Postal address", "recordAddress", g.address) +
+              `<div class="row">${btn("Use saved recipient address", "useSavedRecipientAddress()", "secondary")}</div>
+              <p id="savedAddressStatus" role="status"></p>`
             : field("Delivery date", "delivery", g.delivery, "date") +
               field("Order reference", "reference", g.reference) +
               field("Supplier", "supplier", g.supplier) +

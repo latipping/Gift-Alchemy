@@ -847,3 +847,28 @@ details .profile-card-group {
   font-size: 1rem;
   font-weight: 400;
 }
+
+.contact-import {
+  margin: var(--control-gap) 0 var(--section-gap);
+}
+.contact-import summary {
+  font:
+    600 0.875rem/44px system-ui,
+    sans-serif;
+}
+.contact-import > p {
+  font-size: 0.875rem;
+}
+.contact-import [role="status"]:empty,
+#savedAddressStatus:empty {
+  display: none;
+}
+.contact-import #contactResults {
+  display: grid;
+  gap: var(--control-gap);
+}
+.contact-address-choice {
+  margin-top: var(--control-gap);
+  text-align: left;
+  white-space: pre-wrap;
+}
