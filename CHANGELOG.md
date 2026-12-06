@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Links calendar events and occasion plans to their people, then to each person’s gifts across all statuses.
 
 - Adds a dedicated Occasions page and dated plans with optional recipients. Add presents directly to a plan and view them grouped by status.
 - Makes Intelligent sorting update as you answer and keeps every applicable card available. Shows applicable and unanswered counts separately and skips prior answers when changing modes.
