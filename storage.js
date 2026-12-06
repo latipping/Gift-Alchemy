@@ -186,14 +186,15 @@ function migrateState(data) {
       ? saved.filter((entry) => isRecord(entry) && isRecord(entry.cards))
       : [],
   };
-  if ((data.schemaVersion ?? 1) === 1) {
-    const parents = new Map(
-      SEED[0].cards.map((card) => [card.id, card.parent]),
-    );
-    const interests = state.decks.find((deck) => deck.id === "d0");
-    for (const card of interests?.cards ?? []) {
-      if (card.parent === undefined && parents.get(card.id))
-        card.parent = parents.get(card.id);
+  // Fill in new built-in branches while respecting explicitly edited relationships.
+  for (const seed of SEED) {
+    const deck = state.decks.find((item) => item.id === seed.id);
+    if (!deck) continue;
+    const parents = new Map(seed.cards.map((card) => [card.id, card.parent]));
+    const ids = new Set(deck.cards.map((card) => card.id));
+    for (const card of deck.cards) {
+      const parent = parents.get(card.id);
+      if (card.parent === undefined && ids.has(parent)) card.parent = parent;
     }
   }
   return state;

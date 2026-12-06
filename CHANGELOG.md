@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Adds a parent-card hierarchy to every built-in deck so Quick has a shorter first pass and Intelligent follows related branches.
 - Replaces the profile’s sorting log with a person overview. Selected interests and preference sides appear first, with optional sections for tentative interests, exclusions and gifts.
 - Shows a brief green Yes or red No confirmation after a successful card swipe.
 - Removes the built-in Wrapping ideas deck from browsing, sorting, combinations and printing. Older copies are retained in backups for recovery.
