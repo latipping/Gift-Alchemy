@@ -400,8 +400,13 @@ function showProfile(id) {
   go("Profile");
 }
 
-function profileCardGroups(profile, answers, headingLevel = "h3") {
-  return S.decks
+function profileCardGroups(
+  profile,
+  answers,
+  headingLevel = "h3",
+  decks = S.decks,
+) {
+  return decks
     .map((deck) => {
       const cards = deck.cards.filter(
         (card) =>
@@ -451,6 +456,12 @@ function profilePage() {
     ["Address", profile.address],
   ].filter(([, value]) => value);
   const confirmed = profileCardGroups(profile, ["yes", "A", "B", "both"]);
+  const originalAnswers = profileCardGroups(
+    profile,
+    ["yes", "A", "B", "both", "maybe"],
+    "h4",
+    S.legacyDecks,
+  );
   const tentative = profileCardGroups(profile, ["maybe"], "h4");
   const excluded = profileCardGroups(profile, ["exclude"], "h4");
   const gifts = S.gifts.filter((gift) => gift.recipients.includes(profile.id));
@@ -471,6 +482,12 @@ function profilePage() {
   ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
   ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
   ${profileDeckProgress(profile)}
+  ${
+    originalAnswers
+      ? `<details class="panel"><summary>Original deck answers</summary>
+    <p>Saved before the decks were redesigned.</p>${originalAnswers}</details>`
+      : ""
+  }
   ${tentative ? `<details class="panel"><summary>Possible interests</summary>${tentative}</details>` : ""}
   ${
     excluded || profile.avoid

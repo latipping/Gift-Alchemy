@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current decks
+
+The five default decks now contain 234 cards built around short Quick rounds and more specific follow-ups. The original cards and answers are kept in backups. Profiles show previous positive and tentative answers separately, and the new rounds use the redesigned cards.
+
 ## Prototype audit
 
 The GitHub base contained a README only. The attached prototype supplied the application. Its deck counts were 134 interests, 20 preference pairs, 110 shop-bought ideas, 69 homemade ideas, 27 feelings and 23 wrapping ideas. No exact case-insensitive duplicates appeared within a deck. Several broad and specific labels overlap intentionally and now sit in an interest hierarchy.
