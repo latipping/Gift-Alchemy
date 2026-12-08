@@ -743,6 +743,17 @@ details .profile-card-group {
   padding: 3px 8px;
 }
 
+.present-controls {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 4;
+  align-self: start;
+  display: grid;
+  gap: var(--control-gap);
+  padding-block: var(--control-gap);
+  background: #f8f6f0;
+  box-shadow: 0 8px 10px -12px #263c34;
+}
 .gift-toolbar,
 .gift-views {
   display: grid;

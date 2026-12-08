@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v27", "shell-browser-test-update"),
+          body.toString().replace("shell-v28", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -818,6 +818,50 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("button", { name: /Spending/ }).click();
     assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
     assert.match(await page.locator("main").innerText(), /Remaining £58\.00/);
+    await page.evaluate(() => {
+      S.gifts.push(
+        ...Array.from({ length: 12 }, (_, i) => ({
+          id: "scroll-example-" + i,
+          name: "Scroll fixture " + i,
+          recipients: [],
+          status: "Idea",
+          occasion: "",
+        })),
+      );
+      giftView = "backlog";
+    });
+    await nav("Presents");
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => window.scrollTo(0, 800));
+    await page.waitForFunction(() => window.scrollY >= 790);
+    const position = await page
+      .locator(".present-controls")
+      .evaluate((controls) => {
+        const box = controls.getBoundingClientRect();
+        const nav = document.querySelector("nav").getBoundingClientRect();
+        return {
+          pinned: Math.abs(box.top) <= 1,
+          aboveNavigation: box.bottom < nav.top,
+          buttons: controls.querySelectorAll("button").length,
+        };
+      });
+    assert.deepEqual(position, {
+      pinned: true,
+      aboveNavigation: true,
+      buttons: 6,
+    });
+    await btn("+ Save idea");
+    await page.getByRole("heading", { name: "Save gift idea" }).waitFor();
+    await modalBtn("Cancel");
+    await page.getByRole("button", { name: /Gift history/ }).click();
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await page.evaluate(() => {
+      S.gifts = S.gifts.filter(
+        (gift) => !gift.id.startsWith("scroll-example-"),
+      );
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+
     await nav("Greeting cards");
     await btn("+ Add");
     assert.equal(await page.locator("dialog #name").count(), 0);
