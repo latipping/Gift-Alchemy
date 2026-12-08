@@ -286,10 +286,35 @@ function clearLocalData() {
   }
 }
 
+function trackBottomNavigation() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const nav = $("nav");
+  const root = document.documentElement;
+  let offset = 0;
+  function alignNavigation() {
+    // The browser can shrink the visible viewport while the fixed nav still
+    // sits at the bottom of the layout viewport.
+    const fixedBottom = nav.getBoundingClientRect().bottom + offset;
+    const visibleBottom = viewport.offsetTop + viewport.height;
+    const next =
+      viewport.scale === 1
+        ? Math.max(0, Math.ceil(fixedBottom - visibleBottom))
+        : 0;
+    if (next === offset) return;
+    offset = next;
+    root.style.setProperty("--navigation-offset", offset + "px");
+  }
+  viewport.addEventListener("resize", alignNavigation);
+  viewport.addEventListener("scroll", alignNavigation);
+  alignNavigation();
+}
+
 function initialise() {
   migrateSessionAIKey();
   restoreDiscovery();
   render();
+  trackBottomNavigation();
   if ("serviceWorker" in navigator && window.isSecureContext) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {

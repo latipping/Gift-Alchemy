@@ -635,7 +635,7 @@ function presentsPage() {
     history: "Bought or made presents will appear here.",
   };
 
-  return `<h2>Presents</h2><div class="present-controls" role="group" aria-label="Present controls"><div class="gift-toolbar">
+  return `<h2>Presents</h2><div class="gift-toolbar">
     ${btn("+ Save idea", "editGift()")}${btn("Occasions", "go('Occasions')", "secondary")}${btn("Yearly presents", "go('Yearly presents')", "secondary")}</div>
     <div class="gift-views" role="group" aria-label="Present views">
       ${Object.entries(giftPhaseLabels)
@@ -645,7 +645,7 @@ function presentsPage() {
           ${label} <span>${counts[phase]}</span></button>`,
         )
         .join("")}
-    </div></div>
+    </div>
     ${
       S.people.length
         ? `<div class="form-field"><label for="giftRecipientFilter">Recipient</label>

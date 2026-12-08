@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v28", "shell-browser-test-update"),
+          body.toString().replace("shell-v29", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -834,27 +834,50 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.evaluate(() => window.scrollTo(0, 800));
     await page.waitForFunction(() => window.scrollY >= 790);
-    const position = await page
-      .locator(".present-controls")
-      .evaluate((controls) => {
-        const box = controls.getBoundingClientRect();
-        const nav = document.querySelector("nav").getBoundingClientRect();
-        return {
-          pinned: Math.abs(box.top) <= 1,
-          aboveNavigation: box.bottom < nav.top,
-          buttons: controls.querySelectorAll("button").length,
-        };
-      });
-    assert.deepEqual(position, {
-      pinned: true,
-      aboveNavigation: true,
-      buttons: 6,
+    const navigation = await page.locator("nav").evaluate((nav) => {
+      const visibleBottom = visualViewport.height + visualViewport.offsetTop;
+      return {
+        pinned:
+          Math.abs(nav.getBoundingClientRect().bottom - visibleBottom) <= 1,
+        iconsVisible: [...nav.querySelectorAll(".nav-icon")].filter((icon) =>
+          icon.checkVisibility(),
+        ).length,
+        topToolsScrolledAway:
+          document.querySelector(".gift-toolbar").getBoundingClientRect()
+            .bottom < 0,
+      };
     });
-    await btn("+ Save idea");
-    await page.getByRole("heading", { name: "Save gift idea" }).waitFor();
-    await modalBtn("Cancel");
-    await page.getByRole("button", { name: /Gift history/ }).click();
-    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    assert.deepEqual(navigation, {
+      pinned: true,
+      iconsVisible: 5,
+      topToolsScrolledAway: true,
+    });
+    const viewportAdjusted = await page.locator("nav").evaluate((nav) => {
+      const viewport = window.visualViewport;
+      const reducedHeight = viewport.height - 46;
+      try {
+        Object.defineProperty(viewport, "height", {
+          configurable: true,
+          value: reducedHeight,
+        });
+        viewport.dispatchEvent(new Event("resize"));
+        return (
+          Math.abs(
+            nav.getBoundingClientRect().bottom -
+              (reducedHeight + viewport.offsetTop),
+          ) <= 1
+        );
+      } finally {
+        delete viewport.height;
+        viewport.dispatchEvent(new Event("resize"));
+      }
+    });
+    assert.equal(viewportAdjusted, true);
+    await page
+      .locator("nav")
+      .getByRole("button", { name: "People", exact: true })
+      .click();
+    await page.getByRole("heading", { name: "People & groups" }).waitFor();
     await page.evaluate(() => {
       S.gifts = S.gifts.filter(
         (gift) => !gift.id.startsWith("scroll-example-"),
