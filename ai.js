@@ -569,6 +569,7 @@ function develop(index) {
 }
 
 function rejectIdea(index) {
+  const idea = ideas[index];
   const reasons = [
     "Already owns something similar",
     "Too expensive",
@@ -587,18 +588,25 @@ function rejectIdea(index) {
       S.feedback.push({
         person,
         occasion,
-        idea: ideas[index].title,
+        idea: idea.title,
         reason: val("reason"),
         permanent: $("permanent").checked,
       });
-      ideas.splice(index, 1);
     },
     "Reject",
+    () => dismissIdea(idea),
   );
 }
 
 function saveIdea(index) {
-  editGift(null, ideas[index]);
+  const idea = ideas[index];
+  editGift(null, idea, "", "", () => dismissIdea(idea));
+}
+
+function dismissIdea(idea) {
+  ideas = ideas.filter((item) => item !== idea);
+  aiExpanded = true;
+  render();
 }
 
 function aiPanel() {
