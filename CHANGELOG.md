@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Imports pasted AI replies into Discover and supports saving plain-text replies as a single idea.
 - Keeps the bottom navigation icons visible while scrolling, including when the browser reduces the visible viewport.
 - Restores the original five decks and archives answers from the redesigned cards.
 - Simplifies greeting cards to a recipient checklist for Need a card, Bought and Sent or given.

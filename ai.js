@@ -120,6 +120,54 @@ function copyPrompt(extra = "") {
     },
     "Copy prompt",
   );
+  $("confirm").insertAdjacentHTML(
+    "beforebegin",
+    btn(
+      "Paste AI response",
+      "$('modal').close();pasteAIResponse()",
+      "secondary",
+    ),
+  );
+}
+
+function pasteAIResponse() {
+  modal(
+    "Paste AI response",
+    area("AI response", "pastedResponse") +
+      '<p class="muted">Paste the reply from ChatGPT or another AI. Import the JSON list to review ideas individually, or save a plain-text reply as one idea.</p><p id="pasteResponseStatus" role="status"></p>',
+    () => {
+      const reply = val("pastedResponse").trim();
+      try {
+        const codeBlock =
+          /^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/im.exec(reply);
+        ideas = parseIdeas(codeBlock?.[1] ?? reply);
+      } catch {
+        $("pasteResponseStatus").textContent =
+          "Couldn’t read an idea list. Paste the JSON reply or choose Save as one idea.";
+        return false;
+      }
+      requestNumber++;
+      aiExpanded = true;
+      $("modal").close();
+      render();
+      return false;
+    },
+    "Import ideas",
+  );
+  $("confirm").insertAdjacentHTML(
+    "beforebegin",
+    btn("Save as one idea", "savePastedIdea()", "secondary"),
+  );
+}
+
+function savePastedIdea() {
+  const description = val("pastedResponse").trim();
+  if (!description) {
+    $("pasteResponseStatus").textContent = "Paste an AI response first.";
+    return;
+  }
+  $("modal").close();
+  editGift(null, { description });
 }
 
 let modelOptions = [];
@@ -490,7 +538,7 @@ function aiPanel() {
     <label>Effort (1–5) <input type="range" min="1" max="5" value="${S.settings.effort}" onchange="S.settings.effort=+this.value;save()"></label>
     <label>Giver constraints and budget <textarea oninput="giverConstraints=this.value">${esc(giverConstraints)}</textarea></label>
     <label class="inline-check"><input type="checkbox" ${shareNotes ? "checked" : ""} onchange="shareNotes=this.checked"> Include profile observations and card notes</label>
-    <div class="row">${btn("Generate ideas", "generate()")}${btn("Copy AI prompt", "copyPrompt()", "secondary")}</div>
+    <div class="row">${btn("Generate ideas", "generate()")}${btn("Copy AI prompt", "copyPrompt()", "secondary")}${btn("Paste AI response", "pasteAIResponse()", "secondary")}</div>
     <div id="aiStatus" role="status"></div>
     ${ideas
       .map((idea, index) =>
