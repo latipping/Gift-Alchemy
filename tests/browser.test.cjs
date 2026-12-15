@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v31", "shell-browser-test-update"),
+          body.toString().replace("shell-v32", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1100,6 +1100,23 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(await page.locator("#name").inputValue(), "Pasted workshop");
     await modalBtn("Cancel");
 
+    assert.equal(await importedIdea.count(), 1);
+    await importedIdea
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    await modalBtn("Save");
+    await page
+      .getByRole("heading", { name: "Pasted workshop", exact: true })
+      .waitFor({ state: "hidden" });
+    const savedWorkshop = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Pasted workshop",
+    );
+    assert.equal(savedWorkshop.status, "Idea");
+    await page.evaluate((id) => {
+      S.gifts = S.gifts.filter((gift) => gift.id !== id);
+      save();
+    }, savedWorkshop.id);
+
     const exampleTitles = [
       "An Original Newspaper from a Significant Date",
       "The Sporting Ground Bucket List",
@@ -1138,6 +1155,29 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         exampleTitles,
         exampleTitles.slice(0, 2),
       ],
+    );
+
+    const proposedHeading = (title) =>
+      page.getByRole("heading", { name: title, exact: true });
+    const firstIdea = page
+      .locator(".panel")
+      .filter({ has: proposedHeading(exampleTitles[0]) })
+      .last();
+    await firstIdea
+      .getByRole("button", { name: "Reject", exact: true })
+      .click();
+    await modalBtn("Cancel");
+    await proposedHeading(exampleTitles[0]).waitFor();
+    await firstIdea
+      .getByRole("button", { name: "Reject", exact: true })
+      .click();
+    await modalBtn("Reject");
+    await proposedHeading(exampleTitles[0]).waitFor({ state: "hidden" });
+    await proposedHeading(exampleTitles[1]).waitFor();
+    assert.ok(
+      (await snapshot()).feedback.some(
+        (item) => item.idea === exampleTitles[0],
+      ),
     );
 
     await page.route("https://api.openai.com/**", (route) =>

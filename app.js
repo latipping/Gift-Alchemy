@@ -784,7 +784,7 @@ function singlePlanRecipient(id) {
   return recipients.length === 1 ? recipients : [];
 }
 
-function editGift(id, idea, planId = "", recipientId = "") {
+function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
   const t = target(),
     g = S.gifts.find((x) => x.id === id) || {
       id: uid(),
@@ -881,6 +881,8 @@ function editGift(id, idea, planId = "", recipientId = "") {
       if (!id) S.gifts.push(g);
       if (page === "Presents") giftView = giftPhase(g);
     },
+    "Save",
+    afterSave,
   );
 }
 function deleteGift(id) {
