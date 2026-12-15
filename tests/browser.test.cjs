@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v27", "shell-browser-test-update"),
+          body.toString().replace("shell-v30", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -818,6 +818,73 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("button", { name: /Spending/ }).click();
     assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
     assert.match(await page.locator("main").innerText(), /Remaining £58\.00/);
+    await page.evaluate(() => {
+      S.gifts.push(
+        ...Array.from({ length: 12 }, (_, i) => ({
+          id: "scroll-example-" + i,
+          name: "Scroll fixture " + i,
+          recipients: [],
+          status: "Idea",
+          occasion: "",
+        })),
+      );
+      giftView = "backlog";
+    });
+    await nav("Presents");
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => window.scrollTo(0, 800));
+    await page.waitForFunction(() => window.scrollY >= 790);
+    const navigation = await page.locator("nav").evaluate((nav) => {
+      const visibleBottom = visualViewport.height + visualViewport.offsetTop;
+      return {
+        pinned:
+          Math.abs(nav.getBoundingClientRect().bottom - visibleBottom) <= 1,
+        iconsVisible: [...nav.querySelectorAll(".nav-icon")].filter((icon) =>
+          icon.checkVisibility(),
+        ).length,
+        topToolsScrolledAway:
+          document.querySelector(".gift-toolbar").getBoundingClientRect()
+            .bottom < 0,
+      };
+    });
+    assert.deepEqual(navigation, {
+      pinned: true,
+      iconsVisible: 5,
+      topToolsScrolledAway: true,
+    });
+    const viewportAdjusted = await page.locator("nav").evaluate((nav) => {
+      const viewport = window.visualViewport;
+      const reducedHeight = viewport.height - 46;
+      try {
+        Object.defineProperty(viewport, "height", {
+          configurable: true,
+          value: reducedHeight,
+        });
+        viewport.dispatchEvent(new Event("resize"));
+        return (
+          Math.abs(
+            nav.getBoundingClientRect().bottom -
+              (reducedHeight + viewport.offsetTop),
+          ) <= 1
+        );
+      } finally {
+        delete viewport.height;
+        viewport.dispatchEvent(new Event("resize"));
+      }
+    });
+    assert.equal(viewportAdjusted, true);
+    await page
+      .locator("nav")
+      .getByRole("button", { name: "People", exact: true })
+      .click();
+    await page.getByRole("heading", { name: "People & groups" }).waitFor();
+    await page.evaluate(() => {
+      S.gifts = S.gifts.filter(
+        (gift) => !gift.id.startsWith("scroll-example-"),
+      );
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+
     await nav("Greeting cards");
     await btn("+ Add");
     assert.equal(await page.locator("dialog #name").count(), 0);
@@ -993,6 +1060,46 @@ test("release workflows at a GitHub Pages project subpath", async () => {
 
     await nav("Discover");
     await page.getByText("AI inspiration", { exact: true }).click();
+    await btn("Copy AI prompt");
+    await modalBtn("Paste AI response");
+    await fill("pastedResponse", "A ticket to a local pottery workshop.");
+    await modalBtn("Import ideas");
+    await page.getByText(/Couldn’t read an idea list/).waitFor();
+    await modalBtn("Save as one idea");
+    assert.equal(
+      await page.locator("#notes").inputValue(),
+      "A ticket to a local pottery workshop.",
+    );
+    await modalBtn("Cancel");
+    await btn("Paste AI response");
+    const fence = String.fromCharCode(96).repeat(3);
+    await fill(
+      "pastedResponse",
+      [
+        "Here are some ideas:",
+        fence + "json",
+        JSON.stringify([
+          { title: "Pasted workshop", description: "Try making a mug." },
+        ]),
+        fence,
+      ].join("\n"),
+    );
+    await modalBtn("Import ideas");
+    const importedIdea = page
+      .locator(".panel")
+      .filter({
+        has: page.getByRole("heading", {
+          name: "Pasted workshop",
+          exact: true,
+        }),
+      })
+      .last();
+    await importedIdea
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    assert.equal(await page.locator("#name").inputValue(), "Pasted workshop");
+    await modalBtn("Cancel");
+
     await page.route("https://api.openai.com/**", (route) =>
       route.fulfill({
         json: {

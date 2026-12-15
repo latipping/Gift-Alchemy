@@ -54,7 +54,7 @@ main > button {
 }
 nav {
   position: fixed;
-  bottom: 0;
+  bottom: var(--navigation-offset, 0px);
   left: 0;
   right: 0;
   background: #fff;
@@ -308,7 +308,9 @@ header {
 main {
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-bottom: calc(
+    96px + env(safe-area-inset-bottom) + var(--navigation-offset, 0px)
+  );
 }
 nav {
   padding-left: env(safe-area-inset-left);
