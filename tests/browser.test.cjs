@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v30", "shell-browser-test-update"),
+          body.toString().replace("shell-v31", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1099,6 +1099,46 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .click();
     assert.equal(await page.locator("#name").inputValue(), "Pasted workshop");
     await modalBtn("Cancel");
+
+    const exampleTitles = [
+      "An Original Newspaper from a Significant Date",
+      "The Sporting Ground Bucket List",
+      "A Family History Discovery Box",
+      "A Digital Passport of Past Adventures",
+      "A Historic Theatre Experience",
+    ];
+    const examples = exampleTitles.map((title) => ({
+      title,
+      description: 'A gift with a date, commas, "quotes" and {details}.',
+      interests: ["History", "Reading"],
+      cost: "£40–£90 estimated",
+      effort: 2,
+    }));
+    await btn("Paste AI response");
+    await fill(
+      "pastedResponse",
+      examples.map((idea) => JSON.stringify(idea)).join(", "),
+    );
+    await modalBtn("Import ideas");
+    for (const title of exampleTitles)
+      await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    assert.deepEqual(
+      await page.evaluate((list) => {
+        const [first, second] = list;
+        return [
+          JSON.stringify(first),
+          JSON.stringify({ ideas: list }),
+          list.map((idea) => JSON.stringify(idea)).join("\n"),
+          "Here are the ideas: " + JSON.stringify([first, second]) + "\nEnjoy!",
+        ].map((value) => parsePastedIdeas(value).map((idea) => idea.title));
+      }, examples),
+      [
+        [exampleTitles[0]],
+        exampleTitles,
+        exampleTitles,
+        exampleTitles.slice(0, 2),
+      ],
+    );
 
     await page.route("https://api.openai.com/**", (route) =>
       route.fulfill({

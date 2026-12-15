@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Accepts more pasted JSON formats, including comma-separated gift objects without square brackets.
 - Imports pasted AI replies into Discover and supports saving plain-text replies as a single idea.
 - Keeps the bottom navigation icons visible while scrolling, including when the browser reduces the visible viewport.
 - Restores the original five decks and archives answers from the redesigned cards.

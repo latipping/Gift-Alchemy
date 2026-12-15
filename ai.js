@@ -102,6 +102,77 @@ function parseIdeas(raw) {
   );
 }
 
+function parsePastedIdeas(reply) {
+  const text = reply.trim();
+  const blocks = [
+    ...text.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim),
+  ];
+  const candidates = blocks.length
+    ? blocks.map((block) => block[1].trim())
+    : [text];
+  const results = candidates.flatMap((candidate) => {
+    const parsed = readPastedJson(candidate);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : (["ideas", "gifts", "suggestions"]
+          .map((key) => parsed?.[key])
+          .find(Array.isArray) ?? [parsed]);
+    return list.map((idea) => {
+      if (!isRecord(idea)) return idea;
+      return Object.fromEntries(
+        ideaFields.map((field) => {
+          const value = idea[field];
+          if (field === "title" || field === "description")
+            return [field, value];
+          if (
+            Array.isArray(value) &&
+            value.every(
+              (part) => typeof part === "string" || typeof part === "number",
+            )
+          ) {
+            return [field, value.join(", ")];
+          }
+          if (typeof value === "number") return [field, String(value)];
+          return [field, value ?? ""];
+        }),
+      );
+    });
+  });
+  return parseIdeas(JSON.stringify(results));
+}
+
+function readPastedJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Some chat clients copy just the array's contents, one object per item.
+  }
+  try {
+    return JSON.parse("[" + text.replace(/,\s*$/, "") + "]");
+  } catch {
+    // Try complete lines of JSON or one JSON payload surrounded by chat prose.
+  }
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  try {
+    return lines.map((line) => JSON.parse(line));
+  } catch {
+    const start = text.search(/[\[{]/);
+    if (start < 0) throw new Error("No JSON found.");
+    const last = Math.max(text.lastIndexOf("]"), text.lastIndexOf("}"));
+    const payload = text.slice(start, last + 1);
+    if (/^[,:[{]/.test(text.slice(last + 1).trim()))
+      throw new Error("Incomplete response.");
+    try {
+      return JSON.parse(payload);
+    } catch {
+      return JSON.parse("[" + payload + "]");
+    }
+  }
+}
+
 function copyPrompt(extra = "") {
   modal(
     "Review AI prompt",
@@ -138,9 +209,7 @@ function pasteAIResponse() {
     () => {
       const reply = val("pastedResponse").trim();
       try {
-        const codeBlock =
-          /^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/im.exec(reply);
-        ideas = parseIdeas(codeBlock?.[1] ?? reply);
+        ideas = parsePastedIdeas(reply);
       } catch {
         $("pasteResponseStatus").textContent =
           "Couldn’t read an idea list. Paste the JSON reply or choose Save as one idea.";
