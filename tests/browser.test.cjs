@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v33", "shell-browser-test-update"),
+          body.toString().replace("shell-v34", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -554,7 +554,31 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       return [decodeBarcodeRow(scan), decodeBarcodeRow(scan.reverse())];
     });
     assert.deepEqual(decoded, ["4006381333931", "4006381333931"]);
+    await page.route(
+      "https://world.openproductsfacts.org/api/v2/product/4006381333931?*",
+      (route) =>
+        route.fulfill({
+          json: { product: { product_name: "Matched fixture product" } },
+        }),
+    );
+    await page.route(
+      "https://world.openfoodfacts.org/api/v2/product/4006381333931?*",
+      (route) => route.fulfill({ status: 404, json: { status: 0 } }),
+    );
     await fill("purchaseBarcode", decoded[0]);
+    await page
+      .locator("dialog")
+      .getByRole("button", { name: "Look up barcode" })
+      .click();
+    await page
+      .getByText(/Matched fixture product · Open Products Facts/)
+      .waitFor();
+    assert.equal(
+      await page.locator("#purchaseName").inputValue(),
+      "Matched fixture product",
+    );
+    assert.equal(await page.locator("#purchasePrice").inputValue(), "");
+    assert.equal(await page.locator("#purchaseShop").inputValue(), "");
     await fill("purchaseName", "Barcode fixture gift");
     await fill("purchasePrice", "18.50");
     await fill("purchaseShop", "Example shop");

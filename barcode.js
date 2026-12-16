@@ -25,7 +25,7 @@ const eanParity = [
 ];
 
 function validRetailBarcode(code) {
-  if (!/^(?:\d{8}|\d{12}|\d{13})$/.test(code)) return false;
+  if (!/^(?:\d{8}|\d{12,14})$/.test(code)) return false;
   const sum = [...code]
     .reverse()
     .reduce((total, digit, i) => total + Number(digit) * (i % 2 ? 3 : 1), 0);
@@ -203,10 +203,8 @@ async function startPurchaseScanner() {
       if (code) {
         const input = $("purchaseBarcode");
         input.value = code;
-        input.dispatchEvent(new Event("change"));
-        status.textContent =
-          "Barcode scanned. Check the product details before saving.";
         stop();
+        lookupPurchaseBarcode();
       } else {
         timer = setTimeout(scan, 200);
       }
@@ -220,6 +218,82 @@ async function startPurchaseScanner() {
   }
 }
 
+const barcodeDatabases = [
+  ["Open Products Facts", "https://world.openproductsfacts.org"],
+  ["Open Food Facts", "https://world.openfoodfacts.org"],
+];
+
+async function lookupPurchaseBarcode() {
+  const input = $("purchaseBarcode");
+  const name = $("purchaseName");
+  const status = $("barcodeStatus");
+  const code = input.value.replace(/\s+/g, "");
+  const previous = S.gifts.find((gift) => gift.barcode === code);
+  if (code && previous && !name.value.trim()) {
+    name.value = previous.name;
+    status.textContent = "Product name copied from a previous purchase.";
+    return;
+  }
+  if (!validRetailBarcode(code)) {
+    status.textContent = "Enter a complete retail barcode to look it up.";
+    return;
+  }
+
+  const initialName = name.value;
+  const button = $("lookupBarcode");
+  button.disabled = true;
+  status.textContent = "Looking up barcode…";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const results = await Promise.allSettled(
+      barcodeDatabases.map(async ([source, origin]) => {
+        const response = await fetch(
+          `${origin}/api/v2/product/${code}?fields=product_name,product_name_en`,
+          {
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            signal: controller.signal,
+          },
+        );
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error("Product lookup failed.");
+        const { product } = await response.json();
+        const title = product?.product_name_en || product?.product_name;
+        return typeof title === "string" && title.trim()
+          ? { name: title.trim(), source }
+          : null;
+      }),
+    );
+    if (
+      !input.isConnected ||
+      !$("modal").open ||
+      input.value.replace(/\s+/g, "") !== code
+    )
+      return;
+    const result = results.find(
+      (item) => item.status === "fulfilled" && item.value,
+    )?.value;
+    if (result) {
+      if (name.value === initialName && !initialName.trim())
+        name.value = result.name;
+      status.textContent =
+        result.name +
+        " · " +
+        result.source +
+        ". Check it matches your product.";
+    } else if (results.some((item) => item.status === "rejected")) {
+      status.textContent =
+        "A barcode database couldn’t be reached. You can still enter the product name manually.";
+    } else {
+      status.textContent = "No product found. Enter the product name manually.";
+    }
+  } finally {
+    clearTimeout(timer);
+    button.disabled = false;
+  }
+}
+
 function recordPurchase(occasionId, recipientId = "") {
   const occasion = S.occasions.find((item) => item.id === occasionId);
   if (!occasion) return;
@@ -227,7 +301,8 @@ function recordPurchase(occasionId, recipientId = "") {
     "Record a bought gift",
     `<p>${esc(occasion.name)}</p>
     <label for="purchaseBarcode">Barcode</label><input id="purchaseBarcode" inputmode="numeric" pattern="[0-9]*">
-    <button type="button" id="startBarcodeCamera" class="secondary" onclick="startPurchaseScanner()">Scan with camera</button>
+    <div class="row barcode-actions"><button type="button" id="startBarcodeCamera" class="secondary" onclick="startPurchaseScanner()">Scan with camera</button>
+    <button type="button" id="lookupBarcode" class="secondary" onclick="lookupPurchaseBarcode()">Look up barcode</button></div>
     <video id="barcodeCamera" class="barcode-camera" autoplay playsinline muted hidden></video>
     <p id="barcodeStatus" role="status"></p>` +
       field("Product name", "purchaseName") +
@@ -264,10 +339,4 @@ function recordPurchase(occasionId, recipientId = "") {
     },
   );
   $("purchasePrice").step = "0.01";
-  $("purchaseBarcode").onchange = () => {
-    const code = val("purchaseBarcode").replace(/\s+/g, "");
-    const previous = code && S.gifts.find((gift) => gift.barcode === code);
-    if (!$("purchaseName").value && previous)
-      $("purchaseName").value = previous.name;
-  };
 }

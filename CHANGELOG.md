@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Looks up retail barcodes in Open Products Facts and Open Food Facts to suggest a product name.
 - Records bought gifts from an occasion plan using a camera barcode scan or manual entry, with price and shop fields.
 - Removes an AI suggestion from Discover after it is saved or rejected.
 - Accepts more pasted JSON formats, including comma-separated gift objects without square brackets.
