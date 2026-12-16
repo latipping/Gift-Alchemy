@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v32", "shell-browser-test-update"),
+          body.toString().replace("shell-v33", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -520,6 +520,78 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("heading", { name: "Shortlisted · 1" }).waitFor();
     await btn("Edit");
     await modalBtn("Delete");
+    await btn("Scan bought gift");
+    await page.getByRole("heading", { name: "Record a bought gift" }).waitFor();
+    const decoded = await page.evaluate(() => {
+      const code = "4006381333931";
+      const left = [
+        "3211",
+        "2221",
+        "2122",
+        "1411",
+        "1132",
+        "1231",
+        "1114",
+        "1312",
+        "1213",
+        "3112",
+      ];
+      const parity = "LGLLGG";
+      const runs = [20, 1, 1, 1];
+      for (let i = 1; i <= 6; i++) {
+        const widths = [...left[Number(code[i])]];
+        runs.push(
+          ...(parity[i - 1] === "G" ? widths.reverse() : widths).map(Number),
+        );
+      }
+      runs.push(1, 1, 1, 1, 1);
+      for (const n of code.slice(7))
+        runs.push(...[...left[Number(n)]].map(Number));
+      runs.push(1, 1, 1, 20);
+      const scan = Uint8Array.from(
+        runs.flatMap((width, i) => Array(width * 4).fill(i % 2 ? 20 : 235)),
+      );
+      return [decodeBarcodeRow(scan), decodeBarcodeRow(scan.reverse())];
+    });
+    assert.deepEqual(decoded, ["4006381333931", "4006381333931"]);
+    await fill("purchaseBarcode", decoded[0]);
+    await fill("purchaseName", "Barcode fixture gift");
+    await fill("purchasePrice", "18.50");
+    await fill("purchaseShop", "Example shop");
+    await page.locator("dialog [name=recipient]").first().check();
+    await modalBtn("Save");
+    const purchase = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Barcode fixture gift",
+    );
+    assert.deepEqual(
+      [
+        purchase.barcode,
+        purchase.recipients,
+        purchase.occasion,
+        purchase.status,
+        purchase.actual,
+        purchase.supplier,
+      ],
+      [
+        "4006381333931",
+        [initial.people[0].id],
+        christmas,
+        "Received / made",
+        "18.50",
+        "Example shop",
+      ],
+    );
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Barcode fixture gift" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    assert.equal(
+      await page.locator("#giftBarcode").inputValue(),
+      "4006381333931",
+    );
+    await modalBtn("Delete");
+
     await btn("All occasions");
     const automaticBirthday = page
       .locator(".panel")
