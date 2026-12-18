@@ -918,3 +918,19 @@ details .profile-card-group {
 .greeting-checklist li small {
   display: block;
 }
+
+.barcode-camera:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  margin-top: var(--control-gap);
+  background: #263c34;
+  border-radius: 10px;
+}
+#startBarcodeCamera,
+#lookupBarcode {
+  margin-top: var(--control-gap);
+}
+#barcodeStatus:empty {
+  display: none;
+}

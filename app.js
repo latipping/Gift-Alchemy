@@ -691,6 +691,7 @@ function giftCard(g) {
     `<h3>${esc(g.name)}</h3>
     ${personAndOccasion ? `<p class="gift-recipient">${esc(personAndOccasion)}</p>` : ""}
     <div class="gift-meta"><span class="pill">${esc(status)}</span>${price === undefined ? "" : `<span>${esc(money(price))}</span>`}</div>
+    ${g.supplier ? `<p class="gift-recipient">${esc(g.supplier)}</p>` : ""}
     ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
     <div class="row gift-actions">${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}</div>
     <div class="row gift-shopping">
@@ -851,7 +852,8 @@ function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
           field("Gift deadline", "deadline", g.deadline, "date") +
           field("Delivery date", "delivery", g.delivery, "date") +
           field("Order reference", "reference", g.reference) +
-          field("Supplier", "supplier", g.supplier) +
+          field("Shop / supplier", "supplier", g.supplier) +
+          field("Barcode", "giftBarcode", g.barcode) +
           field("Product link", "url", g.url) +
           field("Committed cost (£)", "committed", g.committed, "number")
         : "") +
@@ -875,6 +877,7 @@ function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
         delivery: val("delivery"),
         reference: val("reference"),
         supplier: val("supplier"),
+        barcode: val("giftBarcode").trim(),
         committed: val("committed"),
         notes: val("notes"),
       });
@@ -960,7 +963,7 @@ function occasionPlan() {
     ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}</div>
     ${occasionRecipientsPanel(plan, gifts)}
     ${yearlyGiftReminders(plan)}
-    <div class="row">${btn("+ Present", `editGift(null,null,'${plan.id}')`)}
+    <div class="row">${btn("Scan bought gift", `recordPurchase('${plan.id}')`, "secondary")}${btn("+ Present", `editGift(null,null,'${plan.id}')`)}
       ${S.gifts.some((gift) => giftPhase(gift) === "backlog") ? btn("Choose from backlog", `chooseBacklogGift('${plan.id}')`, "secondary") : ""}
       ${btn("Edit occasion", `editOcc('${plan.id}')`, "secondary")}</div>
     ${
