@@ -61,16 +61,18 @@ function selectDiscovery(selection) {
 }
 
 function openProgressDeck(id, deckId, nextMode, review) {
+  const fromDiscover = page === "Discover" && id === person;
   selectDiscovery({
     person: id,
     deck: deckId,
     mode: nextMode,
-    scope: "profile",
-    occasion: "",
+    scope: fromDiscover ? scope : "profile",
+    occasion: fromDiscover ? occasion : "",
   });
   page = "Discover";
   startSort(review);
-  window.scrollTo(0, 0);
+  if (fromDiscover) $("sortPanel").focus();
+  else window.scrollTo(0, 0);
 }
 
 function ratings(write = false) {
@@ -138,10 +140,10 @@ function eligibleCards() {
   return mode === "quick" ? quickDeckCards(cards) : cards;
 }
 
-function deckProgress(deck, profile) {
+function deckProgress(deck, profile, answers = profile.ratings) {
   const cards = applicableDeckCards(deck, profile);
   const quick = quickDeckCards(cards);
-  const answered = (card) => Boolean(profile.ratings?.[card.id]);
+  const answered = (card) => Boolean(answers?.[card.id]);
   const reviewed = cards.filter(answered).length;
   const quickReviewed = quick.filter(answered).length;
   return {
@@ -384,12 +386,9 @@ function sortingPanel() {
     exclude: "Exclude",
   };
   return `<section class="panel" id="sortPanel" tabindex="-1"><h3>Sort cards</h3>
+    <p><strong>Deck</strong> · ${esc(d.name)}</p>
     <div class="discovery-fields">
-    <label>Deck <select aria-label="Deck" onchange="chooseDiscovery('deck',this.value)">${opts(
-      S.decks.map((item) => [item.id, item.name]),
-      d.id,
-    )}</select></label>
-    <label>Mode <select onchange="chooseDiscovery('mode',this.value)">${opts(
+    <label>Mode <select aria-label="Mode" onchange="chooseDiscovery('mode',this.value)">${opts(
       [
         ["quick", "Quick"],
         ["smart", "Intelligent"],
@@ -661,6 +660,7 @@ function discover() {
       occasion,
     )}</select></label>
     </div>
+    ${target() ? profileDeckProgress(target(), ratings(), "discoverDeckProgress") : ""}
     <p class="discover-jump"><a href="#creativeCombinations">Jump to creative combinations</a></p>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}
     ${brainstormPanel()}${aiPanel()}`;

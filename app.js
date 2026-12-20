@@ -542,12 +542,12 @@ function progressDeckList(profile, decks) {
     .join("")}</ul>`;
 }
 
-function profileDeckProgress(profile) {
+function profileDeckProgress(profile, answers, id = "") {
   const decks = S.decks
-    .map((deck) => deckProgress(deck, profile))
+    .map((deck) => deckProgress(deck, profile, answers))
     .filter((item) => item.total);
   return decks.length
-    ? `<details class="panel"><summary>Deck progress</summary>
+    ? `<details class="panel" id="${esc(id)}"><summary>Deck progress</summary>
     <p class="progress-summary">${progressSummary(decks)}</p>${progressDeckList(profile, decks)}</details>`
     : "";
 }

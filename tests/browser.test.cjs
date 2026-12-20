@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v34", "shell-browser-test-update"),
+          body.toString().replace("shell-v36", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -284,12 +284,9 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await preferences
       .getByRole("button", { name: "Start", exact: true })
       .click();
+    assert.equal(await page.evaluate(() => currentDeck().id), "d1");
     assert.equal(
-      await page.getByLabel("Deck", { exact: true }).inputValue(),
-      "d1",
-    );
-    assert.equal(
-      await page.locator("#sortPanel select").nth(1).inputValue(),
+      await page.getByLabel("Mode", { exact: true }).inputValue(),
       "quick",
     );
     await btn("Either / both");
@@ -565,7 +562,23 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "https://world.openfoodfacts.org/api/v2/product/4006381333931?*",
       (route) => route.fulfill({ status: 404, json: { status: 0 } }),
     );
+    await page.evaluate(() => {
+      window.open = (...args) => {
+        window.barcodeWebSearch = args;
+      };
+    });
+    await modalBtn("Search web");
+    await page
+      .getByText("Scan or enter the barcode number first.", { exact: true })
+      .waitFor();
+    assert.equal(await page.evaluate(() => window.barcodeWebSearch), undefined);
     await fill("purchaseBarcode", decoded[0]);
+    await modalBtn("Search web");
+    assert.deepEqual(await page.evaluate(() => window.barcodeWebSearch), [
+      "https://www.google.com/search?q=%224006381333931%22",
+      "_blank",
+      "noopener,noreferrer",
+    ]);
     await page
       .locator("dialog")
       .getByRole("button", { name: "Look up barcode" })
@@ -725,7 +738,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Start / resume");
     assert.equal(await cardHeading(), first);
     assert.equal(Object.keys((await snapshot()).people[1].ratings).length, 0);
-    const sortMode = page.locator("#sortPanel select").nth(1);
+    const sortMode = page.getByLabel("Mode", { exact: true });
     await sortMode.selectOption("smart");
     await btn("Start / resume");
     assert.equal(await cardHeading(), first);
@@ -765,7 +778,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       [15, 69, 69],
       [8, 27, 27],
     ]);
-    await page.locator("#sortPanel select").first().selectOption("d2");
+    await page.locator("#discoverDeckProgress summary").click();
+    await page
+      .locator("#discoverDeckProgress li")
+      .filter({ hasText: "Shop-bought gifts" })
+      .getByRole("button", { name: "Start", exact: true })
+      .click();
+    await sortMode.selectOption("smart");
     await btn("Start / resume");
     const firstShopCard = await cardHeading();
     await btn("Maybe");
@@ -779,8 +798,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Review choices");
     await page.getByText("1 of 110 · Shop-bought gifts").waitFor();
     await sortMode.selectOption("quick");
-    await page.locator("#sortPanel select").first().selectOption("d1");
-    await btn("Start / resume");
+    await page.locator("#discoverDeckProgress summary").click();
+    await page
+      .locator("#discoverDeckProgress li")
+      .filter({ hasText: "Gift preferences" })
+      .getByRole("button", { name: "Start", exact: true })
+      .click();
     assert.equal(await page.locator(".choice").count(), 2);
     await btn("Either / both");
     await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
