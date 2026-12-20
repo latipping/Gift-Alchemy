@@ -294,6 +294,20 @@ async function lookupPurchaseBarcode() {
   }
 }
 
+function searchBarcodeOnWeb() {
+  const code = val("purchaseBarcode").replace(/\s+/g, "");
+  if (!/^\d{8,14}$/.test(code)) {
+    $("barcodeStatus").textContent = "Scan or enter the barcode number first.";
+    return;
+  }
+  const query = encodeURIComponent('"' + code + '"');
+  window.open(
+    "https://www.google.com/search?q=" + query,
+    "_blank",
+    "noopener,noreferrer",
+  );
+}
+
 function recordPurchase(occasionId, recipientId = "") {
   const occasion = S.occasions.find((item) => item.id === occasionId);
   if (!occasion) return;
@@ -302,7 +316,8 @@ function recordPurchase(occasionId, recipientId = "") {
     `<p>${esc(occasion.name)}</p>
     <label for="purchaseBarcode">Barcode</label><input id="purchaseBarcode" inputmode="numeric" pattern="[0-9]*">
     <div class="row barcode-actions"><button type="button" id="startBarcodeCamera" class="secondary" onclick="startPurchaseScanner()">Scan with camera</button>
-    <button type="button" id="lookupBarcode" class="secondary" onclick="lookupPurchaseBarcode()">Look up barcode</button></div>
+    <button type="button" id="lookupBarcode" class="secondary" onclick="lookupPurchaseBarcode()">Look up barcode</button>
+    <button type="button" class="secondary" onclick="searchBarcodeOnWeb()">Search web</button></div>
     <video id="barcodeCamera" class="barcode-camera" autoplay playsinline muted hidden></video>
     <p id="barcodeStatus" role="status"></p>` +
       field("Product name", "purchaseName") +

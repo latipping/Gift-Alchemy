@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v34", "shell-browser-test-update"),
+          body.toString().replace("shell-v35", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -565,7 +565,23 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "https://world.openfoodfacts.org/api/v2/product/4006381333931?*",
       (route) => route.fulfill({ status: 404, json: { status: 0 } }),
     );
+    await page.evaluate(() => {
+      window.open = (...args) => {
+        window.barcodeWebSearch = args;
+      };
+    });
+    await modalBtn("Search web");
+    await page
+      .getByText("Scan or enter the barcode number first.", { exact: true })
+      .waitFor();
+    assert.equal(await page.evaluate(() => window.barcodeWebSearch), undefined);
     await fill("purchaseBarcode", decoded[0]);
+    await modalBtn("Search web");
+    assert.deepEqual(await page.evaluate(() => window.barcodeWebSearch), [
+      "https://www.google.com/search?q=%224006381333931%22",
+      "_blank",
+      "noopener,noreferrer",
+    ]);
     await page
       .locator("dialog")
       .getByRole("button", { name: "Look up barcode" })

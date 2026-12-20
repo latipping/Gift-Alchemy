@@ -927,10 +927,6 @@ details .profile-card-group {
   background: #263c34;
   border-radius: 10px;
 }
-#startBarcodeCamera,
-#lookupBarcode {
-  margin-top: var(--control-gap);
-}
 #barcodeStatus:empty {
   display: none;
 }
