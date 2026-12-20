@@ -49,6 +49,10 @@ function save() {
   }
 }
 function go(p) {
+  if (p === "Discover" && page !== p) {
+    sortExpanded = false;
+    combinationsExpanded = false;
+  }
   page = p;
   render();
   window.scrollTo(0, 0);

@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v36", "shell-browser-test-update"),
+          body.toString().replace("shell-v37", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -693,7 +693,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByLabel("Person or group").selectOption("");
     assert.ok(!(await labels()).some((label) => label.includes("Birthday")));
     await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    const sortPanel = page.locator("#sortPanel");
+    const combinations = page.locator("#creativeCombinations");
+    assert.equal(await sortPanel.evaluate((panel) => panel.open), false);
+    assert.equal(await combinations.evaluate((panel) => panel.open), false);
+    await sortPanel.locator("summary").click();
     await btn("Start / resume");
+    assert.equal(await sortPanel.evaluate((panel) => panel.open), true);
     const cardHeading = () => page.locator("#sortCardHeading").innerText();
     const first = await cardHeading();
     await btn("Note");
@@ -733,6 +739,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     watch();
     await page.goto(url);
     await nav("Discover");
+    await page.locator("#sortPanel summary").click();
     assert.equal(await cardHeading(), second);
     await page.getByLabel("Person or group").selectOption(initial.people[1].id);
     await btn("Start / resume");
@@ -807,10 +814,22 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(await page.locator(".choice").count(), 2);
     await btn("Either / both");
     await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
-    await btn("Shuffle all");
+    assert.equal(
+      await page
+        .locator("#creativeCombinations")
+        .evaluate((panel) => panel.open),
+      false,
+    );
     await page
       .getByRole("link", { name: "Jump to creative combinations" })
       .click();
+    await btn("Shuffle all");
+    assert.equal(
+      await page
+        .locator("#creativeCombinations")
+        .evaluate((panel) => panel.open),
+      true,
+    );
     for (const [width, columns] of [
       [320, 2],
       [375, 2],
