@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v36", "shell-browser-test-update"),
+          body.toString().replace("shell-v37", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {

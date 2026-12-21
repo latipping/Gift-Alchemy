@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings now shows the app version and a **Refresh now** button. Open an update after saving your work.
+
 - Replaces the Discover deck dropdown with expandable deck progress and direct access to each round.
 - Adds a web search button for the exact barcode in the bought gift form.
 - Looks up retail barcodes in Open Products Facts and Open Food Facts to suggest a product name.
