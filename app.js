@@ -424,6 +424,7 @@ function render() {
   actions?.remove();
 }
 function home() {
+  const records = [...S.gifts, ...S.greetings];
   return `<h2>Your gifting space</h2><div class="grid">${[
     ["People", S.people.length, "#c8dcc4"],
     ["Gifts", S.gifts.length, "#cddfef"],
@@ -443,7 +444,10 @@ function home() {
     <details class="panel">
       <summary>Forthcoming occasions</summary>
       <div class="event-actions">
-        ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
+        ${upcomingDates()
+          .slice(0, 8)
+          .map((row) => homeOccasionRow(row, records))
+          .join("")}
         ${btn("Calendar", "go('Calendar')")}
       </div>
     </details>`;

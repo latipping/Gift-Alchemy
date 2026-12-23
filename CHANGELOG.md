@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shows Spent and Committed beneath each planned occasion on Home.
+
 - Adds consistent section gaps after form fields in occasion, greeting card and deck workflows.
 
 - Sorts occasion dropdowns by date, with undated options after dated occasions.
