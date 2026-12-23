@@ -1209,6 +1209,7 @@ function backup() {
 function settings() {
   return (
     `<h2>Settings</h2>` +
+    panel(`<h3>Gift Alchemy v${document.querySelector('meta[name="gift-version"]').content}</h3><button type="button" id="refreshNow" class="secondary">Refresh now</button> <span role="status" id="appUpdateStatus"></span>`) +
     panel(aiSettingsPanel()) +
     panel(
       `<h3>Data & backups</h3>${btn("Export backup", "backup()")} ${storageError ? btn("Download original data", "exportOriginal()", "secondary") : ""} ${btn("Clear local data", "clearLocalData()", "danger")} ${btn("Export CSV", "exportCsv()", "secondary")}<label>Restore backup</label><input type="file" accept=".json" onchange="restore(this.files[0]);this.value=''"><p class="muted">Last backup: ${esc(S.settings.lastBackup || "Never")}. Data is stored in this browser. Clearing website data can delete it.</p>`,

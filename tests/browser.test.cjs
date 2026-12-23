@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v39", "shell-browser-test-update"),
+          body.toString().replace("shell-v40", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1685,6 +1685,18 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
       true,
     );
+    await context.setOffline(false);
+    await btn("Settings");
+    await btn("Refresh now");
+    await page.getByText("Up to date · v1.1.1", { exact: true }).waitFor();
+    await context.setOffline(true);
+    await btn("Refresh now");
+    await page
+      .getByText(
+        "Couldn’t check for updates. Check your connection and try again.",
+        { exact: true },
+      )
+      .waitFor();
     await context.setOffline(false);
     newerWorker = true;
     await page.evaluate(async () =>

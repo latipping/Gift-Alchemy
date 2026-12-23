@@ -1,5 +1,9 @@
 # Roadmap
 
+## App updates
+
+Settings supports manual checks and opening a verified cached update. Automatic background checks remain enabled.
+
 ## Current decks
 
 The five decks have returned to the original pre-redesign lists, with the hierarchy previously used by Quick and Intelligent. Answers from the temporary redesigned lists are archived.
