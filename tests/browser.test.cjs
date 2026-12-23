@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v45", "shell-browser-test-update"),
+          body.toString().replace("shell-v46", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -604,6 +604,24 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     )
       await page.getByRole("heading", { name: "Ordered / making 1" }).click();
     await page.getByText("Recipient overview", { exact: true }).click();
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const actionsFit = await page
+        .locator(".occasion-recipients li")
+        .evaluateAll((rows) =>
+          rows.every((row) => {
+            const [add, scan] = [
+              ...row.querySelectorAll(".gift-entry-actions button"),
+            ].map((button) => button.getBoundingClientRect());
+            return (
+              add.top === scan.top &&
+              add.right < scan.left &&
+              scan.right <= row.getBoundingClientRect().right
+            );
+          }),
+        );
+      assert.equal(actionsFit, true);
+    }
     await page
       .locator(".occasion-recipients li")
       .filter({ hasText: "Jamie Example" })
@@ -1903,7 +1921,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.6", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.7", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
@@ -1944,11 +1962,9 @@ test("release workflows at a GitHub Pages project subpath", async () => {
 
     await page.clock.setFixedTime(new Date(2028, 11, 1, 12));
     await btn("All occasions");
-    const pastOccasions = page
-      .locator("details")
-      .filter({
-        has: page.locator("summary").filter({ hasText: /^Past occasions/ }),
-      });
+    const pastOccasions = page.locator("details").filter({
+      has: page.locator("summary").filter({ hasText: /^Past occasions/ }),
+    });
     const pastChristmas = pastOccasions.getByRole("heading", {
       name: "Christmas 2027",
       includeHidden: true,

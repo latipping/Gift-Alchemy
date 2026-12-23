@@ -546,7 +546,7 @@ function profilePage() {
 }
 
 function personGiftActions(recipientId, planId = "") {
-  return `<div class="row">
+  return `<div class="gift-entry-actions">
     ${btn("+ Gift", `editGift(null,null,{recipientId:'${recipientId}',planId:'${planId}',personEntry:true})`)}
     ${scanGiftButton(planId, recipientId)}</div>`;
 }
@@ -1178,7 +1178,7 @@ function occasionPlan() {
     <div class="page-heading"><h2>${esc(plan.name)}</h2>
     <p>${esc(displayProfileDate(plan.date))}${plan.recurring ? " · Repeats annually" : ""}</p>
     ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}</div>
-    <div class="row">${btn("+ Gift", `editGift(null,null,{planId:'${plan.id}'})`)}${scanGiftButton(plan.id)}</div>
+    <div class="gift-entry-actions">${btn("+ Gift", `editGift(null,null,{planId:'${plan.id}'})`)}${scanGiftButton(plan.id)}</div>
     ${occasionRecipientsPanel(plan, gifts)}
     ${yearlyGiftReminders(plan)}
     <div class="row">
@@ -1226,7 +1226,7 @@ function occasionRecipientsPanel(plan, gifts) {
       : "No gift planned";
     return `<li><div><button class="recipient-name" onclick="openEventPerson('${profile.id}', ${row}, 'Occasion plan')">${esc(profile.name)}</button>
       <small>${status}</small></div>
-      <div class="row">${btn("+ Gift", `editGift(null,null,{planId:'${plan.id}',recipientId:'${profile.id}'})`, "secondary")}${scanGiftButton(plan.id, profile.id)}</div></li>`;
+      <div class="gift-entry-actions">${btn("+ Gift", `editGift(null,null,{planId:'${plan.id}',recipientId:'${profile.id}'})`, "secondary")}${scanGiftButton(plan.id, profile.id)}</div></li>`;
   });
   return panel(`<div class="row"><h3>Who to buy for</h3>${btn("Choose recipients", `editOccasionRecipients('${plan.id}')`, "secondary")}</div>
     ${
