@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v63", "shell-browser-test-update"),
+          body.toString().replace("shell-v64", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -110,6 +110,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
   try {
     await page.goto(url);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page
+      .locator("header")
+      .getByRole("heading", { name: "Your gifting space", level: 1 })
+      .waitFor();
+    assert.equal(await page.locator("main > h2").count(), 0);
     assert.ok((await controlGaps(page.locator("#nav"))).spaced);
     assert.ok((await controlGaps(page.locator("main .grid"))).spaced);
     const forthcoming = page
@@ -1321,7 +1326,9 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByRole("button", { name: "Edit", exact: true })
       .click();
     await modalBtn("Delete");
-    const filterGifts = page.getByRole("button", {
+    const header = page.locator("header");
+    await header.getByRole("heading", { name: "Gifts", level: 1 }).waitFor();
+    const filterGifts = header.getByRole("button", {
       name: "Filter gifts",
       exact: true,
     });
@@ -1636,6 +1643,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     });
     await nav("Gifts");
     await page.setViewportSize({ width: 320, height: 700 });
+    const titleFits = await page.locator("header").evaluate((header) => {
+      const title = header.querySelector("h1").getBoundingClientRect();
+      const filter = header
+        .querySelector("[aria-label='Filter gifts']")
+        .getBoundingClientRect();
+      const settings = header
+        .querySelector("[aria-label='Settings']")
+        .getBoundingClientRect();
+      return (
+        title.right < filter.left &&
+        filter.right < settings.left &&
+        settings.right <= innerWidth
+      );
+    });
+    assert.ok(titleFits);
     await page.evaluate(() => window.scrollTo(0, 800));
     await page.waitForFunction(() => window.scrollY >= 790);
     const floatingBar = page.getByRole("navigation", {

@@ -30,26 +30,26 @@ header {
   padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
 header h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 5vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
+  gap: var(--control-gap);
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--accent-subtle);
-  color: var(--accent);
-  font-size: 1.25rem;
+#screenActions:empty {
+  display: none;
+}
+#appUpdate {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 .icon-button svg {
   display: block;
@@ -68,9 +68,6 @@ h3 {
   margin: 0 0 12px;
   font-weight: 700;
   letter-spacing: -0.025em;
-}
-h1 {
-  font-size: 1.15rem;
 }
 h2 {
   font-size: clamp(1.55rem, 5vw, 2rem);
@@ -770,14 +767,11 @@ details[open] > summary + .event-actions {
   color: white;
 }
 
-.profile-overview h2 {
-  margin: var(--section-gap) 0 4px;
-}
 .profile-overview .row {
   margin-top: 12px;
 }
 .profile-relationship {
-  margin: 0;
+  margin: 12px 0 0;
   color: #50675b;
 }
 .profile-facts {
@@ -899,10 +893,7 @@ details .profile-card-group {
   padding: 3px 8px;
 }
 
-.gift-heading {
-  justify-content: space-between;
-}
-.gift-heading .icon-button.is-filtered {
+.header-actions .icon-button.is-filtered {
   background: var(--accent);
   color: white;
 }

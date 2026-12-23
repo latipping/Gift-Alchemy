@@ -382,7 +382,8 @@ function render() {
       </button>`;
     })
     .join("");
-  $("main").innerHTML =
+  const main = $("main");
+  main.innerHTML =
     (storageError
       ? panel(
           "<strong>Data could not be loaded.</strong> Download the original data in Settings. Saving is paused.",
@@ -409,6 +410,13 @@ function render() {
         Decks: decks,
       }[page] || home
     )();
+  const title = main.querySelector("h2");
+  $("screenTitle").textContent = title?.textContent ?? page;
+  title?.remove();
+
+  const actions = main.querySelector("[data-screen-actions]");
+  $("screenActions").replaceChildren(...(actions?.children ?? []));
+  actions?.remove();
 }
 function home() {
   return `<h2>Your gifting space</h2><div class="grid">${[
@@ -784,7 +792,7 @@ function presentsPage() {
     history: "Bought or made gifts will appear here.",
   };
 
-  return `<div class="row gift-heading"><h2>Gifts</h2>
+  return `<h2>Gifts</h2><div data-screen-actions>
       ${
         S.people.length
           ? `<button type="button" class="secondary icon-button${giftRecipientFilter ? " is-filtered" : ""}" aria-label="Filter gifts" title="Filter gifts" aria-haspopup="dialog" ${giftRecipientFilter ? 'aria-describedby="activeGiftFilter"' : ""} onclick="editGiftFilter()">
