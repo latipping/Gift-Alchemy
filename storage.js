@@ -1,5 +1,5 @@
 const STORAGE_KEY = "giftAlchemyV1";
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const COLLECTIONS = [
   "people",
   "groups",
@@ -22,6 +22,7 @@ function emptyState() {
     legacyDecks: [],
     occasions: [],
     gifts: [],
+    shops: [],
     greetings: [],
     feedback: [],
     yearlyGifts: [],
@@ -55,8 +56,30 @@ function validateIds(records, label) {
   }
 }
 
+function validGiftPhoto(value) {
+  return (
+    typeof value === "string" &&
+    value.length <= 48_000 &&
+    /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(value)
+  );
+}
+
+function shopList(names) {
+  const namesByKey = new Map();
+  for (const name of names) {
+    if (typeof name !== "string" || !name.trim()) continue;
+    const cleaned = name.trim();
+    const key = cleaned.toLowerCase();
+    if (!namesByKey.has(key)) namesByKey.set(key, cleaned);
+  }
+  return [...namesByKey.values()];
+}
+
 function migrateState(data) {
-  if (!isRecord(data) || ![1, 2, 3].includes(data.schemaVersion ?? 1)) {
+  if (
+    !isRecord(data) ||
+    ![1, 2, 3, SCHEMA_VERSION].includes(data.schemaVersion ?? 1)
+  ) {
     throw new Error("Unsupported backup or data version.");
   }
   for (const key of COLLECTIONS) {
@@ -153,10 +176,29 @@ function migrateState(data) {
       throw new Error("Invalid profile or sorting choices.");
     }
   }
+  if (
+    (data.shops !== undefined &&
+      (!Array.isArray(data.shops) ||
+        data.shops.some((shop) => typeof shop !== "string"))) ||
+    data.gifts.some(
+      (gift) =>
+        ["clothingSize", "productCode"].some(
+          (key) => gift[key] != null && typeof gift[key] !== "string",
+        ) ||
+        (gift.photo != null &&
+          gift.photo !== "" &&
+          !validGiftPhoto(gift.photo)),
+    )
+  )
+    throw new Error("Invalid shop or present details.");
   const state = emptyState();
   for (const key of COLLECTIONS) {
     if (data[key] !== undefined) state[key] = data[key];
   }
+  state.shops = shopList([
+    ...(data.shops ?? []),
+    ...state.gifts.map((gift) => gift.supplier),
+  ]);
   // Keep the retired deck in backups so custom cards and edits remain recoverable.
   const wrapping =
     state.decks.find((deck) => deck.id === "d5") ?? data.retiredWrappingDeck;

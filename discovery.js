@@ -1,3 +1,6 @@
+let sortExpanded = false;
+let combinationsExpanded = false;
+
 function currentDeck() {
   return S.decks.find((item) => item.id === deck) ?? S.decks[0];
 }
@@ -69,6 +72,7 @@ function openProgressDeck(id, deckId, nextMode, review) {
     scope: fromDiscover ? scope : "profile",
     occasion: fromDiscover ? occasion : "",
   });
+  if (page !== "Discover") combinationsExpanded = false;
   page = "Discover";
   startSort(review);
   if (fromDiscover) $("sortPanel").focus();
@@ -234,6 +238,7 @@ function refreshSort(session) {
 
 function startSort(redo = false) {
   if (!target()) return;
+  sortExpanded = true;
   const existing = sortingSession();
   const session =
     redo || !existing
@@ -385,7 +390,7 @@ function sortingPanel() {
     both: "Either / both",
     exclude: "Exclude",
   };
-  return `<section class="panel" id="sortPanel" tabindex="-1"><h3>Sort cards</h3>
+  return `<details class="panel" id="sortPanel" tabindex="-1" ${sortExpanded ? "open" : ""}><summary onclick="sortExpanded=!this.parentElement.open">Sort cards</summary>
     <p><strong>Deck</strong> · ${esc(d.name)}</p>
     <div class="discovery-fields">
     <label>Mode <select aria-label="Mode" onchange="chooseDiscovery('mode',this.value)">${opts(
@@ -421,7 +426,7 @@ function sortingPanel() {
           : ""
     }
     ${session?.history.length ? `<div class="sort-actions">${btn("Undo last choice", "undo()", "secondary")}</div>` : ""}
-  </section>`;
+  </details>`;
 }
 
 function combinationKey() {
@@ -593,7 +598,7 @@ function brainstormPanel() {
   const saved = S.discovery.saved
     .map((entry, index) => ({ ...entry, index }))
     .filter((entry) => entry.person === person && entry.occasion === occasion);
-  return `<section class="panel combination-panel" id="creativeCombinations"><h3>Creative combinations</h3>
+  return `<details class="panel combination-panel" id="creativeCombinations" ${combinationsExpanded ? "open" : ""}><summary onclick="combinationsExpanded=!this.parentElement.open">Creative combinations</summary>
     <div class="row">${btn("Shuffle all", "shuffle()")}${btn("Save combination", "saveCombination()", "secondary")}</div>
     <div class="combination-grid">${S.decks
       .map(
@@ -632,7 +637,7 @@ function brainstormPanel() {
     }
     <label class="inline-check"><input type="checkbox" ${state.explore ? "checked" : ""} onchange="configureStudio('explore',this.checked)"> Explore outside their usual preferences</label>
     ${saved.map((entry) => `<p>${esc(entry.name)} ${btn("Load", `loadCombination(${entry.index})`, "secondary")}</p>`).join("")}
-    ${btn("Save my idea", "editGift(null,manualIdea())")}</section>`;
+    <div class="row">${btn("Save my idea", "editGift(null,manualIdea())")}${btn("Scan barcode", "recordPurchase(occasion, '', { recipients: target()?.members ?? [person].filter(Boolean) })", "secondary")}</div></details>`;
 }
 
 function manualIdea() {
@@ -661,7 +666,7 @@ function discover() {
     )}</select></label>
     </div>
     ${target() ? profileDeckProgress(target(), ratings(), "discoverDeckProgress") : ""}
-    <p class="discover-jump"><a href="#creativeCombinations">Jump to creative combinations</a></p>
+    <p class="discover-jump"><a href="#creativeCombinations" onclick="combinationsExpanded=true;$('creativeCombinations').open=true">Jump to creative combinations</a></p>
     ${target() ? sortingPanel() : "<p>Choose a person or group to sort cards.</p>"}
     ${brainstormPanel()}${aiPanel()}`;
 }

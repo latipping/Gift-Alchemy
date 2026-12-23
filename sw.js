@@ -1,4 +1,4 @@
-const CACHE = "gift-alchemy-shell-v36";
+const CACHE = "gift-alchemy-shell-v40";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const SHELL = [
   "./yearly.js",
   "./release.js",
   "./barcode.js",
+  "./gift-details.js",
   "./printing.js",
   "./contacts.js",
   "./greetings.js",
@@ -52,6 +53,23 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  const probe = new URL(event.request.url);
+  if (
+    probe.origin === self.location.origin &&
+    probe.searchParams.has("app-check")
+  ) {
+    if (probe.searchParams.get("app-check") === "installed") {
+      event.respondWith(
+        caches
+          .match(new URL("./index.html", self.registration.scope).href, {
+            cacheName: CACHE,
+          })
+          .then((result) => result || Response.error()),
+      );
+    }
+    return;
+  }
+
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (

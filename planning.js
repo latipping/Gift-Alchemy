@@ -117,6 +117,7 @@ function eventPersonGifts() {
   const show = (list) => list.map((gift) => giftCard(gift)).join("");
   return `${btn(giftBackPage === "Event people" ? "Back to event" : "Back to occasion plan", "go(giftBackPage)", "secondary")}
     <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
+    ${profile ? `<div class="row">${scanGiftButton(selectedEvent.occasionId, profile.id)}</div>` : ""}
     ${linked.length ? `<h3>For this event</h3>${show(linked)}` : ""}
     ${other.length ? `<h3>${linked.length ? "Other gifts" : "All statuses"}</h3>${show(other)}` : ""}
     ${gifts.length ? "" : "<p>No gifts recorded for this person yet.</p>"}`;
@@ -290,6 +291,9 @@ function exportCsv() {
                 "Committed (GBP)",
                 "Actual (GBP)",
                 "Deadline",
+                ...(type === "gifts"
+                  ? ["Shop", "Clothing size", "Product code"]
+                  : []),
               ],
               ...[
                 ...(type !== "greetings"
@@ -310,6 +314,9 @@ function exportCsv() {
                 record.committed,
                 record.actual,
                 displayProfileDate(record.deadline),
+                ...(type === "gifts"
+                  ? [record.supplier, record.clothingSize, record.productCode]
+                  : []),
               ]),
             ];
       const cell = (value) => {

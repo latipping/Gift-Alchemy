@@ -318,7 +318,7 @@ function initialise() {
   if ("serviceWorker" in navigator && window.isSecureContext) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadController || $("appUpdate")) return;
+      if (!hadController || $("appUpdate") || $("refreshNow")?.disabled) return;
       const notice = document.createElement("button");
       notice.id = "appUpdate";
       notice.textContent = "Update ready · reload";
@@ -338,5 +338,94 @@ function initialise() {
       });
   }
 }
+
+// A manual check never reloads a tab or clears the user's offline data.
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest?.("#refreshNow");
+  if (!button || button.disabled) return;
+  const status = document.getElementById("appUpdateStatus");
+  if (!/^https?:$/.test(location.protocol)) {
+    status.textContent = "Open the hosted app to check for updates.";
+    return;
+  }
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 20000);
+  button.disabled = true;
+  status.textContent = "Checking for updates…";
+  try {
+    const current = document.querySelector('meta[name="gift-version"]').content;
+    async function readVersion(token) {
+      const url = new URL("./", location.href);
+      url.searchParams.set("app-check", token);
+      const response = await fetch(url, {
+        cache: "no-store",
+        redirect: "error",
+        mode: "same-origin",
+        signal: controller.signal,
+      });
+      if (!response.ok) throw Error("App unavailable");
+      const text = await response.text();
+      const version = text.match(
+        /<meta name="gift-version" content="(\d+\.\d+(?:\.\d+)?)"/,
+      )?.[1];
+      if (!version) throw Error("Unrecognised release");
+      return version;
+    }
+    const latest = await readVersion(String(Date.now()));
+    if (latest === current) {
+      status.textContent = "Up to date · v" + current;
+      return;
+    }
+    if (latest.localeCompare(current, "en", { numeric: true }) < 0) {
+      status.textContent = "This copy is newer than the hosted version.";
+      return;
+    }
+    if (!button.isConnected) return;
+    if (navigator.serviceWorker?.controller) {
+      status.textContent = "Preparing v" + latest + "…";
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration.installing && !registration.waiting)
+        await registration.update();
+      // A download can fail after update() resolves. Check the active offline copy as well.
+      while (
+        registration.installing ||
+        registration.waiting ||
+        registration.active?.state === "activating"
+      ) {
+        if (controller.signal.aborted) throw Error("Timed out");
+        if (!button.isConnected) return;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if ((await readVersion("installed")) !== latest) {
+        status.textContent = "The update isn’t ready yet. Try again shortly.";
+        return;
+      }
+    }
+    if (!button.isConnected || controller.signal.aborted) return;
+    status.textContent =
+      "Version " +
+      latest +
+      " is available. Save any changes before opening it. ";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = button.className;
+    open.textContent = "Open update";
+    open.onclick = async () => {
+      if (storageError) {
+        status.textContent =
+          "Save or back up your changes before opening the update.";
+        return;
+      }
+      if (open.isConnected) location.reload();
+    };
+    status.append(open);
+  } catch {
+    status.textContent =
+      "Couldn’t check for updates. Check your connection and try again.";
+  } finally {
+    clearTimeout(deadline);
+    button.disabled = false;
+  }
+});
 
 initialise();

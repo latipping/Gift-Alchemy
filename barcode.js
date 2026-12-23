@@ -308,22 +308,43 @@ function searchBarcodeOnWeb() {
   );
 }
 
-function recordPurchase(occasionId, recipientId = "") {
-  const occasion = S.occasions.find((item) => item.id === occasionId);
-  if (!occasion) return;
+function scanGiftButton(occasionId = "", recipientId = "") {
+  return btn(
+    "Scan barcode",
+    `recordPurchase('${occasionId}','${recipientId}')`,
+    "secondary",
+  );
+}
+
+function recordPurchase(
+  occasionId = "",
+  recipientId = "",
+  draft = {},
+  afterSave = render,
+) {
+  const occasion =
+    S.occasions.find((item) => item.id === occasionId) ??
+    automaticOccasion(occasionId);
+  const preset =
+    draft.recipients ??
+    (recipientId ? [recipientId] : singlePlanRecipient(occasionId));
   modal(
     "Record a bought gift",
-    `<p>${esc(occasion.name)}</p>
-    <label for="purchaseBarcode">Barcode</label><input id="purchaseBarcode" inputmode="numeric" pattern="[0-9]*">
-    <div class="row barcode-actions"><button type="button" id="startBarcodeCamera" class="secondary" onclick="startPurchaseScanner()">Scan with camera</button>
+    `${occasion ? `<p>${esc(occasion.name)}</p>` : ""}
+    <label for="purchaseBarcode">Barcode</label><input id="purchaseBarcode" inputmode="numeric" pattern="[0-9]*" value="${esc(draft.barcode)}">
+    <div class="row barcode-actions"><button type="button" id="startBarcodeCamera" class="secondary" autofocus onclick="startPurchaseScanner()">Scan with camera</button>
     <button type="button" id="lookupBarcode" class="secondary" onclick="lookupPurchaseBarcode()">Look up barcode</button>
     <button type="button" class="secondary" onclick="searchBarcodeOnWeb()">Search web</button></div>
     <video id="barcodeCamera" class="barcode-camera" autoplay playsinline muted hidden></video>
     <p id="barcodeStatus" role="status"></p>` +
-      field("Product name", "purchaseName") +
-      `<fieldset><legend>Who is it for?</legend>${checks(recipientId ? [recipientId] : singlePlanRecipient(occasionId))}</fieldset>` +
-      field("Price paid (£)", "purchasePrice", "", "number") +
-      field("Shop", "purchaseShop"),
+      field("Product name", "purchaseName", draft.name) +
+      `<fieldset><legend>Who is it for?</legend>${checks(preset)}</fieldset>` +
+      (!occasion
+        ? `<label for="purchaseOccasion">Occasion (optional)</label>${select("purchaseOccasion", occOpts())}`
+        : "") +
+      field("Price paid (£)", "purchasePrice", draft.actual, "number") +
+      giftDetailsFields(draft) +
+      (draft.notes ? area("Notes", "purchaseNotes", draft.notes) : ""),
     () => {
       const name = val("purchaseName").trim();
       const barcode = val("purchaseBarcode").replace(/\s+/g, "");
@@ -340,18 +361,25 @@ function recordPurchase(occasionId, recipientId = "") {
           "Enter a product name and choose a recipient. Any barcode must have 8–14 digits and any price must be zero or more.";
         return false;
       }
-      S.gifts.push({
+      return persistGift({
+        ...draft,
         id: uid(),
         name,
         barcode,
         recipients: people,
-        occasion: occasionId,
+        occasion: occasion?.id || val("purchaseOccasion"),
         status: "Received / made",
         method: "Buy",
         actual: price,
-        supplier: val("purchaseShop").trim(),
+        ...giftDetailsValues(),
+        notes: val("purchaseNotes"),
       });
     },
+    "Save",
+    afterSave,
+    false,
   );
+  setupGiftDetails(draft.photo);
   $("purchasePrice").step = "0.01";
+  startPurchaseScanner();
 }

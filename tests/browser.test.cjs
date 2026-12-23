@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v36", "shell-browser-test-update"),
+          body.toString().replace("shell-v40", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -195,7 +195,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         S.discovery.combinations.previous.locks.d0,
       ]),
       [
-        3,
+        4,
         "yes",
         "Redesigned interest",
         true,
@@ -204,7 +204,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         undefined,
       ],
     );
-    assert.equal((await snapshot()).schemaVersion, 3);
+    assert.equal((await snapshot()).schemaVersion, 4);
     assert.deepEqual(
       await page.evaluate(() => {
         const existing = emptyState();
@@ -269,12 +269,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await profileProgress
       .getByText("1/6 decks complete", { exact: true })
       .waitFor();
+    await btn("Scan barcode");
+    assert.equal(
+      await page.getByLabel("Legacy Example", { exact: true }).isChecked(),
+      true,
+    );
+    await modalBtn("Cancel");
     await btn("Back to People");
     await btn("Deck progress");
     await page.getByRole("heading", { name: "Across 2 people" }).waitFor();
     await page.getByText("1/12 decks complete", { exact: true }).waitFor();
     await page.getByText("8 cards reviewed", { exact: true }).waitFor();
-    await page.getByText("Second example", { exact: true }).click();
+    await page
+      .locator("#main")
+      .getByText("Second example", { exact: true })
+      .click();
     const otherProgress = page
       .locator("details")
       .filter({ has: page.getByText("Second example", { exact: true }) });
@@ -517,7 +526,33 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("heading", { name: "Shortlisted · 1" }).waitFor();
     await btn("Edit");
     await modalBtn("Delete");
-    await btn("Scan bought gift");
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.cameraRequests = (window.cameraRequests ?? 0) + 1;
+        throw new DOMException("Synthetic camera denial", "NotAllowedError");
+      };
+    });
+    const jamieRow = page
+      .locator(".occasion-recipients li")
+      .filter({ hasText: "Jamie Example" });
+    await jamieRow
+      .getByRole("button", { name: "Scan barcode", exact: true })
+      .click();
+    assert.equal(
+      await page.getByLabel("Jamie Example", { exact: true }).isChecked(),
+      true,
+    );
+    await page
+      .getByText(
+        "Camera unavailable. You can enter the barcode number manually.",
+      )
+      .waitFor();
+    assert.equal(await page.evaluate(() => window.cameraRequests), 1);
+    await modalBtn("Cancel");
+    await page
+      .getByRole("button", { name: "Scan barcode", exact: true })
+      .first()
+      .click();
     await page.getByRole("heading", { name: "Record a bought gift" }).waitFor();
     const decoded = await page.evaluate(() => {
       const code = "4006381333931";
@@ -591,10 +626,26 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "Matched fixture product",
     );
     assert.equal(await page.locator("#purchasePrice").inputValue(), "");
-    assert.equal(await page.locator("#purchaseShop").inputValue(), "");
+    assert.equal(await page.locator("#giftShop").inputValue(), "");
     await fill("purchaseName", "Barcode fixture gift");
     await fill("purchasePrice", "18.50");
-    await fill("purchaseShop", "Example shop");
+    await page.getByLabel("Shop", { exact: true }).selectOption("new");
+    await fill("giftShopName", "Example shop");
+    await fill("clothingSize", "UK 12");
+    await fill("productCode", "SKU-012");
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 15;
+      canvas.getContext("2d").fillRect(0, 0, 15, 15);
+      return canvas.toDataURL().split(",")[1];
+    });
+    const syntheticPhoto = {
+      name: "fixture.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    };
+    await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
+    await page.getByText("Photo ready to save.").waitFor();
     await page.locator("dialog [name=recipient]").first().check();
     await modalBtn("Save");
     const purchase = (await snapshot()).gifts.find(
@@ -608,6 +659,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         purchase.status,
         purchase.actual,
         purchase.supplier,
+        purchase.clothingSize,
+        purchase.productCode,
       ],
       [
         "4006381333931",
@@ -616,6 +669,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         "Received / made",
         "18.50",
         "Example shop",
+        "UK 12",
+        "SKU-012",
       ],
     );
     await page
@@ -627,6 +682,27 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       await page.locator("#giftBarcode").inputValue(),
       "4006381333931",
     );
+    assert.equal(
+      await page.locator("#giftShop option:checked").textContent(),
+      "Example shop",
+    );
+    assert.equal(await page.locator("#clothingSize").inputValue(), "UK 12");
+    assert.equal(await page.locator("#productCode").inputValue(), "SKU-012");
+    assert.equal(
+      await page.locator("#giftPhotoPreview").getAttribute("src"),
+      purchase.photo,
+    );
+    await modalBtn("Remove photo");
+    await modalBtn("Save");
+    assert.equal(
+      (await snapshot()).gifts.find((gift) => gift.id === purchase.id).photo,
+      "",
+    );
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Barcode fixture gift" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
     await modalBtn("Delete");
 
     await btn("All occasions");
@@ -693,7 +769,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByLabel("Person or group").selectOption("");
     assert.ok(!(await labels()).some((label) => label.includes("Birthday")));
     await page.getByLabel("Person or group").selectOption(initial.people[0].id);
+    const sortPanel = page.locator("#sortPanel");
+    const combinations = page.locator("#creativeCombinations");
+    assert.equal(await sortPanel.evaluate((panel) => panel.open), false);
+    assert.equal(await combinations.evaluate((panel) => panel.open), false);
+    await sortPanel.locator("summary").click();
     await btn("Start / resume");
+    assert.equal(await sortPanel.evaluate((panel) => panel.open), true);
     const cardHeading = () => page.locator("#sortCardHeading").innerText();
     const first = await cardHeading();
     await btn("Note");
@@ -733,6 +815,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     watch();
     await page.goto(url);
     await nav("Discover");
+    await page.locator("#sortPanel summary").click();
     assert.equal(await cardHeading(), second);
     await page.getByLabel("Person or group").selectOption(initial.people[1].id);
     await btn("Start / resume");
@@ -807,10 +890,22 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(await page.locator(".choice").count(), 2);
     await btn("Either / both");
     await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
-    await btn("Shuffle all");
+    assert.equal(
+      await page
+        .locator("#creativeCombinations")
+        .evaluate((panel) => panel.open),
+      false,
+    );
     await page
       .getByRole("link", { name: "Jump to creative combinations" })
       .click();
+    await btn("Shuffle all");
+    assert.equal(
+      await page
+        .locator("#creativeCombinations")
+        .evaluate((panel) => panel.open),
+      true,
+    );
     for (const [width, columns] of [
       [320, 2],
       [375, 2],
@@ -849,8 +944,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.deepEqual((await combo()).d0, drawn.d0);
     await btn("Save combination");
     await modalBtn("Save");
+    await btn("Scan barcode");
+    assert.equal(
+      await page.locator("dialog [name=recipient]:checked").count(),
+      2,
+    );
+    await modalBtn("Cancel");
     await btn("Save my idea");
     await fill("name", "Joint example gift");
+    await page
+      .getByLabel("Shop", { exact: true })
+      .selectOption({ label: "Example shop" });
+    await fill("clothingSize", "XL");
+    await fill("productCode", "SKU-JOINT");
+    await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
+    await page.getByText("Photo ready to save.").waitFor();
     assert.equal(await page.locator("dialog #occ").count(), 0);
     await modalBtn("Save");
     assert.equal((await snapshot()).gifts[0].recipients.length, 2);
@@ -888,6 +996,43 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("Presents");
     await page.getByRole("button", { name: /Gift history/ }).click();
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await page
+      .locator("#giftRecipientFilter")
+      .selectOption(initial.people[0].id);
+    await btn("Scan barcode");
+    assert.equal(
+      await page.getByLabel("Alex Example", { exact: true }).isChecked(),
+      true,
+    );
+    assert.equal(await page.locator("#purchaseOccasion").inputValue(), "");
+    await fill("purchaseName", "Gift without an occasion");
+    await modalBtn("Save");
+    assert.equal(
+      (await snapshot()).gifts.find(
+        (gift) => gift.name === "Gift without an occasion",
+      ).occasion,
+      "",
+    );
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Gift without an occasion" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete");
+    await page.locator("#giftRecipientFilter").selectOption("");
+    await btn("+ Save idea");
+    await fill("name", "Draft test gift");
+    await fill("notes", "Synthetic draft note");
+    await modalBtn("Scan barcode");
+    assert.equal(
+      await page.locator("#purchaseName").inputValue(),
+      "Draft test gift",
+    );
+    assert.equal(
+      await page.locator("#purchaseNotes").inputValue(),
+      "Synthetic draft note",
+    );
+    await modalBtn("Cancel");
     await btn("+ Save idea");
     await fill("name", "Already given test gift");
     await page.locator("[name=recipient]").first().check();
@@ -909,6 +1054,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page
       .getByRole("heading", { name: "Gifts for Jamie Example" })
       .waitFor();
+    await btn("Scan barcode");
+    assert.equal(
+      await page.getByLabel("Jamie Example", { exact: true }).isChecked(),
+      true,
+    );
+    assert.equal(await page.locator("#purchaseOccasion").count(), 0);
+    await modalBtn("Cancel");
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     assert.equal(
       await page
@@ -1484,6 +1636,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(
       () => S.gifts.length === 1 && S.discovery.saved.length === 1,
     );
+    const restored = await snapshot();
+    assert.equal(restored.gifts[0].productCode, "SKU-JOINT");
+    assert.equal(restored.gifts[0].clothingSize, "XL");
+    assert.equal(restored.gifts[0].supplier, "Example shop");
+    assert.match(restored.gifts[0].photo, /^data:image\/jpeg;base64,/);
+    assert.deepEqual(restored.shops, ["Example shop"]);
     await page.locator("input[type=file]").setInputFiles({
       name: "bad.json",
       mimeType: "application/json",
@@ -1527,6 +1685,18 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
       true,
     );
+    await context.setOffline(false);
+    await btn("Settings");
+    await btn("Refresh now");
+    await page.getByText("Up to date · v1.1.1", { exact: true }).waitFor();
+    await context.setOffline(true);
+    await btn("Refresh now");
+    await page
+      .getByText(
+        "Couldn’t check for updates. Check your connection and try again.",
+        { exact: true },
+      )
+      .waitFor();
     await context.setOffline(false);
     newerWorker = true;
     await page.evaluate(async () =>

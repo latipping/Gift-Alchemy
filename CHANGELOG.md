@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Adds clothing sizes, product codes, reusable shops and one photo per present, including scanned purchases.
+- Adds direct barcode scanning wherever you add a present, with recipient and occasion prefilled where selected.
+- Collapses Sort cards and Creative combinations by default in Discover.
+- Settings now shows the app version and a **Refresh now** button. Open an update after saving your work.
 - Replaces the Discover deck dropdown with expandable deck progress and direct access to each round.
 - Adds a web search button for the exact barcode in the bought gift form.
 - Looks up retail barcodes in Open Products Facts and Open Food Facts to suggest a product name.
