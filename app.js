@@ -651,6 +651,16 @@ const giftStates = [
   "Wrapped",
   "Given",
 ];
+const giftStageActions = {
+  "Received / made": "Mark received",
+  Wrapped: "Mark wrapped",
+  Given: "Mark given",
+};
+
+function nextGiftStage(status) {
+  return giftStates[giftStates.indexOf(status) + 1];
+}
+
 let giftView = "backlog";
 let giftRecipientFilter = "";
 const giftPhaseLabels = {
@@ -725,6 +735,7 @@ function giftCard(g) {
   const price = [g.actual, g.committed, g.estimate].find(
     (value) => value !== "" && value != null,
   );
+  const nextAction = giftStageActions[nextGiftStage(g.status)];
   const controls =
     phase === "backlog"
       ? btn("Propose for occasion", `proposeGift('${g.id}')`)
@@ -732,9 +743,9 @@ function giftCard(g) {
         ? `${g.method === "Make" ? btn("Mark made", `markGiftAcquired('${g.id}')`) : ""}
         ${btn("Move occasion", `proposeGift('${g.id}')`, "secondary")}
         ${btn("Return to backlog", `returnGiftToBacklog('${g.id}')`, "secondary")}`
-        : g.status === "Given"
-          ? ""
-          : btn("Next stage", `advanceGift('${g.id}')`);
+        : nextAction
+          ? btn(nextAction, `advanceGift('${g.id}')`)
+          : "";
 
   return panel(
     `<h3 id="gift-title-${g.id}" tabindex="-1">${esc(g.name)}</h3>
@@ -915,11 +926,15 @@ function moveGiftStages(occasionId, recipientId = "") {
 }
 function advanceGift(id) {
   const gift = S.gifts.find((item) => item.id === id);
-  gift.status =
-    giftStates[
-      Math.min(giftStates.indexOf(gift.status) + 1, giftStates.length - 1)
-    ];
-  save();
+  if (!gift) return;
+  const next = nextGiftStage(gift.status);
+  if (!next) return;
+  const previous = gift.status;
+  gift.status = next;
+  if (!save()) {
+    gift.status = previous;
+    return;
+  }
   render();
 }
 function singlePlanRecipient(id) {

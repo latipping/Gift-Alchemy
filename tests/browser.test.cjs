@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v51", "shell-browser-test-update"),
+          body.toString().replace("shell-v52", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1306,9 +1306,28 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       [unassigned.occasion, unassigned.status, unassigned.method],
       ["", "Ordered / making", "Buy"],
     );
-    await page
+    const orderedGift = page
       .locator(".gift-card")
-      .filter({ hasText: unassigned.name })
+      .filter({ hasText: unassigned.name });
+    for (const [label, stage] of [
+      ["Mark received", "Received / made"],
+      ["Mark wrapped", "Wrapped"],
+      ["Mark given", "Given"],
+    ]) {
+      await orderedGift
+        .getByRole("button", { name: label, exact: true })
+        .click();
+      assert.equal(
+        (await snapshot()).gifts.find((gift) => gift.id === unassigned.id)
+          .status,
+        stage,
+      );
+    }
+    assert.equal(
+      await orderedGift.getByRole("button", { name: /^Mark / }).count(),
+      0,
+    );
+    await orderedGift
       .getByRole("button", { name: "Edit", exact: true })
       .click();
     await modalBtn("Delete");
