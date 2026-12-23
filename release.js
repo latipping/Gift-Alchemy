@@ -44,7 +44,7 @@ function exportProfile(id) {
 function deletePerson(id) {
   if (
     !confirm(
-      "Delete this profile and its discovery data? Existing presents and greeting cards will keep their records.",
+      "Delete this profile and its discovery data? Existing gifts and greeting cards will keep their records.",
     )
   )
     return;
@@ -239,7 +239,7 @@ async function restore(file) {
   if (!file) return;
   try {
     const next = migrateState(JSON.parse(await file.text()));
-    const count = `${next.people.length} people, ${next.gifts.length} presents and ${next.greetings.length} greeting cards`;
+    const count = `${next.people.length} people, ${next.gifts.length} gifts and ${next.greetings.length} greeting cards`;
     if (
       !confirm(
         "Replace the current local data with this backup (" +

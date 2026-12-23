@@ -62,7 +62,7 @@ function editYearlyGift(id, personId = "", giftId = "") {
   if (!schedules.some(([value]) => value === rule.schedule))
     schedules.push([rule.schedule, "Unavailable occasion"]);
   modal(
-    existing ? "Edit yearly present" : "Yearly present",
+    existing ? "Edit yearly gift" : "Yearly gift",
     field("Gift", "yearlyName", rule.name) +
       `<fieldset><legend>Recipients</legend>${checks(rule.recipients)}</fieldset>
     <label for="yearlySchedule">Repeat every year for</label>
@@ -134,18 +134,18 @@ function yearlyGiftList(rules) {
 }
 
 function yearlyGiftsPage() {
-  return `${btn("Back to Presents", "go('Presents')", "secondary")}<h2>Yearly presents</h2>
+  return `${btn("Back to Gifts", "go('Gifts')", "secondary")}<h2>Yearly gifts</h2>
     <p>Save a regular gift once. It will appear as a reminder in each year’s occasion plan.</p>
-    ${btn("+ Yearly present", "editYearlyGift()")}
-    ${S.yearlyGifts.length ? panel(yearlyGiftList(S.yearlyGifts)) : "<p>No yearly presents yet.</p>"}`;
+    ${btn("+ Yearly gift", "editYearlyGift()")}
+    ${S.yearlyGifts.length ? panel(yearlyGiftList(S.yearlyGifts)) : "<p>No yearly gifts yet.</p>"}`;
 }
 
 function profileYearlyGifts(profile) {
   const rules = S.yearlyGifts.filter((rule) =>
     rule.recipients.includes(profile.id),
   );
-  return `<details class="panel"><summary>Yearly presents${rules.length ? ` (${rules.length})` : ""}</summary>
-    ${yearlyGiftList(rules)}${btn("+ Yearly present", `editYearlyGift(null,'${profile.id}')`, "secondary")}</details>`;
+  return `<details class="panel"><summary>Yearly gifts${rules.length ? ` (${rules.length})` : ""}</summary>
+    ${yearlyGiftList(rules)}${btn("+ Yearly gift", `editYearlyGift(null,'${profile.id}')`, "secondary")}</details>`;
 }
 
 function yearlyGiftReminders(plan) {
@@ -161,7 +161,7 @@ function yearlyGiftReminders(plan) {
   );
   return rules.length
     ? panel(
-        `<h3>Yearly presents</h3>${rules
+        `<h3>Yearly gifts</h3>${rules
           .map((rule) => {
             const existing = addedYearlyGift(rule, year);
             return `<div class="row yearly-gift-row"><div><strong>${esc(rule.name)}</strong><small>${esc(recipients(rule.recipients))}</small></div>
