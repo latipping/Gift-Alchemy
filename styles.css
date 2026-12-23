@@ -238,6 +238,12 @@ dialog {
   padding: 20px;
   color: #263c34;
 }
+.gift-entry-details {
+  margin-top: var(--section-gap);
+}
+#giftEntryStatus:empty {
+  display: none;
+}
 dialog::backdrop {
   background: #182b2580;
 }

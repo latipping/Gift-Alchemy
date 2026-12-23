@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds manual present entry to profiles and the per-person occasion view, with prefilled recipients and the current occasion.
+
 - Adds clothing sizes, product codes, reusable shops and one photo per present, including scanned purchases.
 - Adds direct barcode scanning wherever you add a present, with recipient and occasion prefilled where selected.
 - Collapses Sort cards and Creative combinations by default in Discover.

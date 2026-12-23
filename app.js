@@ -114,11 +114,10 @@ function modal(
   $("modal").innerHTML =
     `<h2 id="modal-title">${title}</h2>${html}<div class="row dialog-actions">${btn("Cancel", "$('modal').close()", "secondary")}<button id="confirm">${action}</button></div>`;
   $("confirm").onclick = () => {
-    if (fn() !== false) {
-      if (saveChanges && !save()) return;
-      $("modal").close();
-      afterSave();
-    }
+    const result = fn();
+    if (result === false || (saveChanges && !save())) return;
+    $("modal").close();
+    afterSave(result);
   };
   $("modal").showModal();
 }
@@ -486,9 +485,9 @@ function profilePage() {
     <h2>${esc(profile.name)}</h2>
     ${profile.relationship ? `<p class="profile-relationship">${esc(profile.relationship)}</p>` : ""}
     ${facts.length ? `<dl class="profile-facts">${fields(facts)}</dl>` : ""}
-    <div class="row">${btn("Edit profile", `editPerson('${profile.id}')`, "secondary")}
-      ${btn("Discover", `chooseDiscovery('person','${profile.id}')`)}
-      ${btn("+ Save gift idea", `editGift(null,null,'','${profile.id}')`, "secondary")}${scanGiftButton("", profile.id)}</div>
+    ${personGiftActions(profile.id)}
+    <div class="row">${btn("Discover", `chooseDiscovery('person','${profile.id}')`, "secondary")}
+      ${btn("Edit profile", `editPerson('${profile.id}')`, "secondary")}</div>
   </section>
   ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
   ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
@@ -509,6 +508,12 @@ function profilePage() {
   ${practical.length ? `<details class="panel"><summary>Practical details</summary><dl class="profile-notes">${fields(practical)}</dl></details>` : ""}
   ${profileYearlyGifts(profile)}
   ${profileGiftLists(gifts)}`;
+}
+
+function personGiftActions(recipientId, planId = "") {
+  return `<div class="row">
+    ${btn("+ Present", `editGift(null,null,{recipientId:'${recipientId}',planId:'${planId}',personEntry:true})`)}
+    ${scanGiftButton(planId, recipientId)}</div>`;
 }
 
 function profileGiftLists(gifts) {
@@ -699,7 +704,7 @@ function giftCard(g) {
           : btn("Next stage", `advanceGift('${g.id}')`);
 
   return panel(
-    `<h3>${esc(g.name)}</h3>
+    `<h3 id="gift-title-${g.id}" tabindex="-1">${esc(g.name)}</h3>
     ${personAndOccasion ? `<p class="gift-recipient">${esc(personAndOccasion)}</p>` : ""}
     <div class="gift-meta"><span class="pill">${esc(status)}</span>${price === undefined ? "" : `<span>${esc(money(price))}</span>`}</div>
     ${g.supplier ? `<p class="gift-recipient">${esc(g.supplier)}</p>` : ""}
@@ -799,7 +804,27 @@ function singlePlanRecipient(id) {
   return recipients.length === 1 ? recipients : [];
 }
 
-function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
+function giftStatusOptions(occasionId, existingStatus) {
+  return giftStates
+    .filter(
+      (status) =>
+        occasionId ||
+        status === existingStatus ||
+        ["Idea", "Received / made", "Wrapped", "Given"].includes(status),
+    )
+    .map((status) => [status, status]);
+}
+
+function editGift(
+  id,
+  idea,
+  {
+    planId = "",
+    recipientId = "",
+    personEntry = false,
+    afterSave = renderAfterGiftSave,
+  } = {},
+) {
   const t = target(),
     g = S.gifts.find((x) => x.id === id) || {
       id: uid(),
@@ -829,62 +854,78 @@ function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
             .join("\n")
         : "",
     };
-  const quickIdea = !id && !planId;
-  const statuses = g.occasion
-    ? giftStates
-    : giftStates.filter(
-        (status) =>
-          status === g.status ||
-          ["Idea", "Received / made", "Wrapped", "Given"].includes(status),
-      );
+  const quickIdea = !id && !planId && !personEntry;
+  const chooseOccasion = personEntry && !planId;
+  const plan =
+    S.occasions.find((item) => item.id === planId) ?? automaticOccasion(planId);
+  const giftOccasion = () =>
+    chooseOccasion ? val("giftOccasion") : g.occasion;
+  const occasionOptions = (recipientIds) =>
+    occOpts(true, (item) =>
+      recipientIds.some((recipient) =>
+        occasionAppliesToPerson(item, recipient),
+      ),
+    );
+  const details =
+    (!quickIdea
+      ? `<label for="method">Make or buy</label>${select(
+          "method",
+          [
+            ["", "Undecided"],
+            ["Make", "Make"],
+            ["Buy", "Buy"],
+            ["Other", "Other"],
+          ],
+          g.method,
+        )}`
+      : "") +
+    field("Estimated cost (£)", "estimate", g.estimate, "number") +
+    (!quickIdea
+      ? field("Actual cost (£)", "actual", g.actual, "number") +
+        field("Gift deadline", "deadline", g.deadline, "date") +
+        field("Delivery date", "delivery", g.delivery, "date") +
+        field("Order reference", "reference", g.reference) +
+        field("Barcode", "giftBarcode", g.barcode) +
+        field("Product link", "url", g.url) +
+        field("Committed cost (£)", "committed", g.committed, "number")
+      : "") +
+    area("Notes", "notes", g.notes) +
+    giftDetailsFields(g);
+
   modal(
-    quickIdea ? "Save gift idea" : "Present",
-    (!id
+    personEntry ? "Add present" : quickIdea ? "Save gift idea" : "Present",
+    (!id && !personEntry
       ? '<button id="scanInstead" type="button" class="secondary">Scan barcode</button>'
       : "") +
+      (personEntry && plan ? `<p>${esc(plan.name)}</p>` : "") +
       field("Name / idea", "name", g.name) +
-      `<label>Recipients (select one or more)</label>${checks(g.recipients)}` +
-      (!quickIdea
-        ? `<label for="status">Status</label>${select(
-            "status",
-            statuses.map((x) => [x, x]),
-            g.status,
-          )}`
+      `<fieldset id="giftRecipients"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
+      (chooseOccasion
+        ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), "")}`
         : "") +
       (!quickIdea
-        ? `<label for="method">Make or buy</label>${select(
-            "method",
-            [
-              ["", "Undecided"],
-              ["Make", "Make"],
-              ["Buy", "Buy"],
-              ["Other", "Other"],
-            ],
-            g.method,
-          )}`
+        ? `<label for="status">Status</label>${select("status", giftStatusOptions(g.occasion, g.status), g.status)}`
         : "") +
-      field("Estimated cost (£)", "estimate", g.estimate, "number") +
-      (!quickIdea
-        ? field("Actual cost (£)", "actual", g.actual, "number") +
-          field("Gift deadline", "deadline", g.deadline, "date") +
-          field("Delivery date", "delivery", g.delivery, "date") +
-          field("Order reference", "reference", g.reference) +
-          field("Barcode", "giftBarcode", g.barcode) +
-          field("Product link", "url", g.url) +
-          field("Committed cost (£)", "committed", g.committed, "number")
-        : "") +
-      area("Notes", "notes", g.notes) +
-      giftDetailsFields(g) +
+      (personEntry
+        ? `<details class="gift-entry-details"><summary>Costs, shop, photo and other details</summary>${details}</details>`
+        : details) +
       (id
         ? `<div class="row">
         ${g.recipients.length ? btn(g.yearlyGiftId && S.yearlyGifts.some((rule) => rule.id === g.yearlyGiftId) ? "Edit yearly present" : "Repeat yearly", `yearlyGiftFromRecord('${id}')`, "secondary") : ""}
         ${btn("Delete", `deleteGift('${id}')`, "danger")}</div>`
-        : ""),
+        : "") +
+      (personEntry ? '<p id="giftEntryStatus" role="status"></p>' : ""),
     () => {
-      if (!val("name").trim()) return false;
+      if (!val("name").trim() || (personEntry && !selected().length)) {
+        const status = $("giftEntryStatus");
+        if (status)
+          status.textContent = "Enter a present name and choose a recipient.";
+        return false;
+      }
       return persistGift({
         ...g,
         ...giftFormFields(),
+        occasion: giftOccasion(),
         status: val("status") || g.status,
         method: val("method"),
       });
@@ -894,9 +935,25 @@ function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
     false,
   );
   setupGiftDetails(g.photo);
-  if (!id) {
+  if ($("scanInstead")) {
     $("scanInstead").onclick = () =>
-      recordPurchase(planId, "", giftFormFields(), afterSave);
+      recordPurchase(giftOccasion(), "", giftFormFields(), afterSave);
+  }
+  if (chooseOccasion) {
+    const picker = $("giftOccasion");
+    const status = $("status");
+    picker.onchange = () => {
+      const next = giftStatusOptions(picker.value);
+      const preferred =
+        picker.value && status.value === "Idea" ? "Shortlisted" : status.value;
+      const value = next.some(([id]) => id === preferred) ? preferred : "Idea";
+      status.innerHTML = opts(next, value);
+    };
+    $("giftRecipients").onchange = () => {
+      const previous = picker.value;
+      picker.innerHTML = opts(occasionOptions(selected()), previous);
+      if (picker.value !== previous) picker.onchange();
+    };
   }
 }
 
@@ -989,7 +1046,7 @@ function occasionPlan() {
     <div class="page-heading"><h2>${esc(plan.name)}</h2>
     <p>${esc(displayProfileDate(plan.date))}${plan.recurring ? " · Repeats annually" : ""}</p>
     ${plan.budget !== "" && plan.budget != null ? `<p>Budget ${money(plan.budget)}</p>` : ""}</div>
-    <div class="row">${btn("+ Present", `editGift(null,null,'${plan.id}')`)}${scanGiftButton(plan.id)}</div>
+    <div class="row">${btn("+ Present", `editGift(null,null,{planId:'${plan.id}'})`)}${scanGiftButton(plan.id)}</div>
     ${occasionRecipientsPanel(plan, gifts)}
     ${yearlyGiftReminders(plan)}
     <div class="row">
@@ -1033,7 +1090,7 @@ function occasionRecipientsPanel(plan, gifts) {
       : "No gift planned";
     return `<li><div><button class="recipient-name" onclick="openEventPerson('${profile.id}', ${row}, 'Occasion plan')">${esc(profile.name)}</button>
       <small>${status}</small></div>
-      <div class="row">${btn("+ Gift", `editGift(null,null,'${plan.id}','${profile.id}')`, "secondary")}${scanGiftButton(plan.id, profile.id)}</div></li>`;
+      <div class="row">${btn("+ Gift", `editGift(null,null,{planId:'${plan.id}',recipientId:'${profile.id}'})`, "secondary")}${scanGiftButton(plan.id, profile.id)}</div></li>`;
   });
   return panel(`<div class="row"><h3>Who to buy for</h3>${btn("Choose recipients", `editOccasionRecipients('${plan.id}')`, "secondary")}</div>
     ${rows.length ? `<ul class="occasion-recipients">${rows.join("")}</ul>` : "<p>Choose the people you’re buying or making gifts for.</p>"}`);
@@ -1209,7 +1266,9 @@ function backup() {
 function settings() {
   return (
     `<h2>Settings</h2>` +
-    panel(`<h3>Gift Alchemy v${document.querySelector('meta[name="gift-version"]').content}</h3><button type="button" id="refreshNow" class="secondary">Refresh now</button> <span role="status" id="appUpdateStatus"></span>`) +
+    panel(
+      `<h3>Gift Alchemy v${document.querySelector('meta[name="gift-version"]').content}</h3><button type="button" id="refreshNow" class="secondary">Refresh now</button> <span role="status" id="appUpdateStatus"></span>`,
+    ) +
     panel(aiSettingsPanel()) +
     panel(
       `<h3>Data & backups</h3>${btn("Export backup", "backup()")} ${storageError ? btn("Download original data", "exportOriginal()", "secondary") : ""} ${btn("Clear local data", "clearLocalData()", "danger")} ${btn("Export CSV", "exportCsv()", "secondary")}<label>Restore backup</label><input type="file" accept=".json" onchange="restore(this.files[0]);this.value=''"><p class="muted">Last backup: ${esc(S.settings.lastBackup || "Never")}. Data is stored in this browser. Clearing website data can delete it.</p>`,

@@ -105,6 +105,8 @@ function giftDetailsValues() {
 function persistGift(gift) {
   if (val("giftShop") === "new" && !gift.supplier) {
     const shopName = $("giftShopName");
+    const details = shopName.closest("details");
+    if (details) details.open = true;
     shopName.required = true;
     shopName.value = "";
     shopName.reportValidity();
@@ -128,5 +130,16 @@ function persistGift(gift) {
     return false;
   }
   if (page === "Presents") giftView = giftPhase(gift);
-  return true;
+  return gift;
+}
+
+function renderAfterGiftSave(gift) {
+  render();
+  if (!["Profile", "Person gifts"].includes(page)) return;
+  const heading = $(`gift-title-${gift.id}`);
+  if (!heading) return;
+  const section = heading.closest("details");
+  if (section) section.open = true;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "center" });
 }
