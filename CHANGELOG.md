@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds consistent section gaps after form fields in occasion, greeting card and deck workflows.
+
 - Sorts occasion dropdowns by date, with undated options after dated occasions.
 
 - Centres and trims collapsed panels throughout the app.
