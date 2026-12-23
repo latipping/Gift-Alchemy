@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v53", "shell-browser-test-update"),
+          body.toString().replace("shell-v54", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1162,6 +1162,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal((await snapshot()).gifts[0].occasion, "");
     const giftId = (await snapshot()).gifts[0].id;
     await nav("Gifts");
+    const giftTabs = page.getByRole("group", { name: "Gift views" });
+    assert.equal(
+      await giftTabs
+        .getByRole("button", { name: /Occasion plans/ })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(
+      await page
+        .getByRole("heading", { name: "Joint example gift" })
+        .isVisible(),
+      false,
+    );
+    await giftTabs.getByRole("button", { name: /Backlog/ }).click();
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     await btn("Propose for occasion");
     await page.locator("#proposalOccasion").selectOption(christmas);
     await modalBtn("Propose");
@@ -2167,7 +2182,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.11", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.12", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
