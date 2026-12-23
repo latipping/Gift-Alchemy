@@ -271,7 +271,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .waitFor();
     await btn("Scan barcode");
     assert.equal(
-      await page.getByLabel("Alex Example", { exact: true }).isChecked(),
+      await page.getByLabel("Legacy Example", { exact: true }).isChecked(),
       true,
     );
     await modalBtn("Cancel");
