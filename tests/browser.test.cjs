@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v55", "shell-browser-test-update"),
+          body.toString().replace("shell-v56", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -822,6 +822,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     };
     await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
     await page.getByText("Photo ready to save.").waitFor();
+    const giftFormGap = (selector, following) =>
+      page
+        .locator("#modal")
+        .evaluate(
+          (dialog, { selector, following }) =>
+            dialog.querySelector(following).getBoundingClientRect().top -
+            dialog.querySelector(selector).getBoundingClientRect().bottom,
+          { selector, following },
+        );
+    assert.ok(
+      (await giftFormGap("#purchaseName", ".gift-recipient-fields")) >= 16,
+    );
+    assert.ok(
+      (await giftFormGap("#giftPhotoPreview", "#removeGiftPhoto")) >= 8,
+    );
     await page.locator("dialog [name=recipient]").first().check();
     await modalBtn("Save");
     const purchase = (await snapshot()).gifts.find(
@@ -868,6 +883,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(
       await page.locator("#giftPhotoPreview").getAttribute("src"),
       purchase.photo,
+    );
+    assert.ok((await giftFormGap("#name", ".gift-recipient-fields")) >= 16);
+    assert.ok(
+      (await giftFormGap("#giftPhotoPreview", "#removeGiftPhoto")) >= 8,
     );
     await modalBtn("Remove photo");
     await modalBtn("Save");
@@ -2203,7 +2222,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.12", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.13", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

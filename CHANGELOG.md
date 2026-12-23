@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds space between the gift name and recipients and between the photo and Remove photo.
+
 - Adds room around Discover and deck browser controls, and keeps scrolled-to buttons clear of the floating navigation.
 
 - Opens Gifts on Occasion plans by default. Saved ideas are available under Backlog.

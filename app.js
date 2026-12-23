@@ -1066,7 +1066,7 @@ function editGift(
       : "") +
       (personEntry && plan ? `<p>${esc(plan.name)}</p>` : "") +
       field("Name / idea", "name", g.name) +
-      `<fieldset id="giftRecipients"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
+      `<fieldset id="giftRecipients" class="gift-recipient-fields"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
       (chooseOccasion
         ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), g.occasion)}`
         : "") +
