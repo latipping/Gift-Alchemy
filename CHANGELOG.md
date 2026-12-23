@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Uses cleaner sans-serif typography and sage accents, with more colour in Discover.
+- Shows Spent and Committed as separate totals and counts paid records once.
+
 - Labels gift stage buttons with the action they perform, such as Mark wrapped or Mark given.
 
 - Hides retailer search links behind Buy and keeps purchase logging under Record purchase.

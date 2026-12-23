@@ -226,36 +226,61 @@ function printCalendar() {
   );
 }
 
+function sumGiftAmounts(records, key) {
+  return records.reduce(
+    (total, record) => total + (Number(record[key]) || 0),
+    0,
+  );
+}
+
+function spendingTotals(records) {
+  return {
+    spent: sumGiftAmounts(records, "actual"),
+    committed: sumGiftAmounts(
+      records.filter((record) => record.actual == null || record.actual === ""),
+      "committed",
+    ),
+  };
+}
+
+function spendingMetrics({ spent, committed, budget }) {
+  const entries = [
+    ["Spent", spent],
+    ["Committed", committed],
+  ];
+  if (budget !== "" && budget != null) {
+    entries.push(
+      ["Budget", budget],
+      ["Remaining", Number(budget) - spent - committed],
+    );
+  }
+  return `<dl class="spending-metrics">${entries
+    .map(
+      ([label, amount]) =>
+        `<div><dt>${label}</dt><dd>${money(amount)}</dd></div>`,
+    )
+    .join("")}</dl>`;
+}
+
 function spending() {
-  const combined = [...S.gifts, ...S.greetings];
-  const sum = (records, key) =>
-    records.reduce((total, record) => total + (Number(record[key]) || 0), 0);
-  return `<h2>Spending and budgets</h2>${panel(`<h3>All recorded gifts and greeting cards</h3>
-    <p>Actual ${money(sum(combined, "actual"))} · Committed ${money(sum(combined, "committed"))}</p>
-    <p>Estimated on shortlisted gifts ${money(
-      sum(
-        S.gifts.filter(
-          (gift) =>
-            giftPhase(gift) === "proposed" && gift.status === "Shortlisted",
-        ),
-        "estimate",
-      ),
-    )}</p>
-    <p>Outstanding gifts to order or make · ${S.gifts.filter((gift) => giftPhase(gift) === "proposed" && gift.status === "Decided").length}</p>`)}
+  const records = [...S.gifts, ...S.greetings];
+  const shortlisted = S.gifts.filter(
+    (gift) => giftPhase(gift) === "proposed" && gift.status === "Shortlisted",
+  );
+  const toOrderOrMake = S.gifts.filter(
+    (gift) => giftPhase(gift) === "proposed" && gift.status === "Decided",
+  ).length;
+  return `<h2>Spending and budgets</h2>${panel(`<h3>All gifts and greeting cards</h3>
+    ${spendingMetrics(spendingTotals(records))}
+    <p class="muted">Estimated on shortlisted gifts · ${money(sumGiftAmounts(shortlisted, "estimate"))}</p>
+    <p class="muted">Gifts to order or make · ${toOrderOrMake}</p>`)}
     ${S.occasions
       .map((occasion) => {
-        const records = combined.filter(
-          (record) => record.occasion === occasion.id,
+        const totals = spendingTotals(
+          records.filter((record) => record.occasion === occasion.id),
         );
-        const actual = sum(records, "actual");
-        const committed = sum(
-          records.filter(
-            (record) => record.actual == null || record.actual === "",
-          ),
-          "committed",
-        );
-        return panel(`<h3>${esc(occasion.name)}</h3><p>Actual ${money(actual)} · Awaiting final cost ${money(committed)}</p>
-        ${occasion.budget !== "" && occasion.budget != null ? `<p>Budget ${money(occasion.budget)} · Remaining ${money(Number(occasion.budget) - actual - committed)}</p>` : ""}`);
+        return panel(`<h3>${esc(occasion.name)}</h3>
+        ${spendingMetrics({ ...totals, budget: occasion.budget })}`);
       })
       .join("")}`;
 }

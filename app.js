@@ -322,9 +322,7 @@ function render() {
     )();
 }
 function home() {
-  let total =
-    S.gifts.reduce((a, g) => a + Number(g.actual || 0), 0) +
-    S.greetings.reduce((a, g) => a + Number(g.actual || 0), 0);
+  const totals = spendingTotals([...S.gifts, ...S.greetings]);
   return `<h2>Your gifting space</h2><div class="grid">${[
     ["People", S.people.length, "#c8dcc4"],
     ["Gifts", S.gifts.length, "#cddfef"],
@@ -337,11 +335,12 @@ function home() {
   ]
     .map(
       ([n, v, c]) =>
-        `<button class="tile" style="background:${c}" onclick="go('${n}')"><div class="big">${v}</div>${n}</button>`,
+        `<button class="tile" style="--tile-colour:${c}" onclick="go('${n}')">
+          <span class="tile-value">${v}</span><span>${n}</span></button>`,
     )
     .join(
       "",
-    )}</div>${panel(`<h3>Spending overview</h3><div class="big">${money(total)}</div><small>Actual recorded spending · joint gifts counted once</small>`)}${panel(
+    )}</div>${panel(`<h3>Spending overview</h3>${spendingMetrics(totals)}`)}${panel(
     `<h3>Upcoming dates</h3><div class="event-actions">
       ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
       ${btn("Calendar", "go('Calendar')")}</div>`,
