@@ -411,11 +411,7 @@ function render() {
     )();
 }
 function home() {
-  return `<h2>Your gifting space</h2>${panel(
-    `<h3>Forthcoming occasions</h3><div class="event-actions">
-      ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
-      ${btn("Calendar", "go('Calendar')")}</div>`,
-  )}<div class="grid">${[
+  return `<h2>Your gifting space</h2><div class="grid">${[
     ["People", S.people.length, "#c8dcc4"],
     ["Gifts", S.gifts.length, "#cddfef"],
     ["Greeting cards", S.greetings.length, "#eecbd8"],
@@ -430,7 +426,14 @@ function home() {
         `<button class="tile" style="--tile-colour:${c}" onclick="go('${n}')">
           <span class="tile-value">${v}</span><span>${n}</span></button>`,
     )
-    .join("")}</div>`;
+    .join("")}</div>
+    <details class="panel">
+      <summary>Forthcoming occasions</summary>
+      <div class="event-actions">
+        ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
+        ${btn("Calendar", "go('Calendar')")}
+      </div>
+    </details>`;
 }
 function people() {
   return (

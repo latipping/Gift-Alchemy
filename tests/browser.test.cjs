@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v60", "shell-browser-test-update"),
+          body.toString().replace("shell-v61", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -112,7 +112,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.ok((await controlGaps(page.locator("#nav"))).spaced);
     assert.ok((await controlGaps(page.locator("main .grid"))).spaced);
+    const forthcoming = page
+      .locator("main summary")
+      .filter({ hasText: "Forthcoming occasions" });
+    assert.equal(await page.locator("main .event-actions").isVisible(), false);
+    await forthcoming.click();
     assert.ok((await controlGaps(page.locator("main .event-actions"))).spaced);
+    await forthcoming.click();
     assert.deepEqual(
       await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
       [134, 20, 110, 69, 27],
@@ -1558,8 +1564,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       const occasions = main.querySelector(".event-actions").closest(".panel");
       const shortcuts = main.querySelector(".grid");
       return (
-        occasions.getBoundingClientRect().bottom <
-        shortcuts.getBoundingClientRect().top
+        shortcuts.getBoundingClientRect().bottom <
+          occasions.getBoundingClientRect().top && !occasions.open
       );
     });
     assert.equal(homeLayout, true);

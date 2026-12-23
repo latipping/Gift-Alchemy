@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Moves forthcoming occasions beneath the Home shortcuts and collapses the list by default.
+
 - Shows spending beside recipient gift counts and keeps date fields within gift forms on phones.
 
 - Shortens the Greeting cards navigation label to Cards.
