@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v65", "shell-browser-test-update"),
+          body.toString().replace("shell-v66", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1387,6 +1387,22 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(await page.locator("#activeGiftFilter").count(), 0);
     await btn("+ Add gift");
     await fill("name", "Draft test gift");
+    await page
+      .getByRole("checkbox", { name: "Alex Example", exact: true })
+      .check();
+    const occasionChoices = await page
+      .locator("#giftOccasion option")
+      .allTextContents();
+    assert.equal(occasionChoices[0], "No specific occasion");
+    assert.ok(
+      occasionChoices.some((label) => label.includes("Christmas 2027")),
+    );
+    assert.ok(occasionChoices.some((label) => label.includes("Anniversary")));
+    const occasionDates = occasionChoices.slice(1).map((label) => {
+      const [, day, month, year] = /(\d{2})\/(\d{2})\/(\d{4})$/.exec(label);
+      return `${year}-${month}-${day}`;
+    });
+    assert.deepEqual(occasionDates, [...occasionDates].sort());
     await page.locator("#giftOccasion").selectOption(christmas);
     assert.equal(await page.locator("#status").inputValue(), "Shortlisted");
     await page.locator(".gift-entry-details summary").click();
@@ -2325,7 +2341,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.16", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.17", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

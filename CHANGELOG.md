@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sorts occasion dropdowns by date, with undated options after dated occasions.
+
 - Centres and trims collapsed panels throughout the app.
 
 - Shows the current screen title beside Settings in the safe-area header.

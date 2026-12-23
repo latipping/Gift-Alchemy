@@ -328,6 +328,11 @@ function occOpts(includeAutomatic = true, includePlan = () => true) {
     ["", "No specific occasion"],
     ...plans
       .filter(includePlan)
+      .sort(
+        (a, b) =>
+          (a.date || "9999").localeCompare(b.date || "9999") ||
+          nameOrder.compare(a.name, b.name),
+      )
       .map((o) => [
         o.id,
         o.name + (o.date ? " " + displayProfileDate(o.date) : ""),
