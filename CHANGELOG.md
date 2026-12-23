@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shortens the Greeting cards navigation label to Cards.
+
 - Archives occasions one calendar month after their date and offers fresh annual plans in the occasion backlog.
 
 - Shows forthcoming occasions first on Home, with shortcuts underneath and spending totals in Spending.

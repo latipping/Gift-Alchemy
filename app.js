@@ -354,6 +354,7 @@ const navigationTabs = [
   [
     "Greeting cards",
     '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    "Cards",
   ],
 ];
 
@@ -368,16 +369,16 @@ const navigationParents = {
 
 function render() {
   $("nav").innerHTML = navigationTabs
-    .map(([label, icon]) => {
+    .map(([label, icon, caption = label]) => {
       const current =
         page === label
           ? "page"
           : navigationParents[page] === label
             ? "location"
             : "";
-      return `<button type="button" ${current ? `aria-current="${current}"` : ""} onclick="go('${label}')">
+      return `<button type="button" ${caption !== label ? `aria-label="${label}"` : ""} ${current ? `aria-current="${current}"` : ""} onclick="go('${label}')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icon}</svg>
-        <span>${label}</span>
+        <span>${caption}</span>
       </button>`;
     })
     .join("");

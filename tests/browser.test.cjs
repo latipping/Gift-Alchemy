@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v58", "shell-browser-test-update"),
+          body.toString().replace("shell-v59", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1587,6 +1587,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     const floatingBar = page.getByRole("navigation", {
       name: "Main navigation",
     });
+    const cardsTab = floatingBar.getByRole("button", {
+      name: "Greeting cards",
+      exact: true,
+    });
+    assert.equal(await cardsTab.innerText(), "Cards");
     const navigation = await floatingBar.evaluate((nav) => {
       const visibleBottom = visualViewport.height + visualViewport.offsetTop;
       const bounds = nav.getBoundingClientRect();
