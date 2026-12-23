@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v49", "shell-browser-test-update"),
+          body.toString().replace("shell-v50", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1171,6 +1171,60 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("Gifts");
     await page.getByRole("button", { name: /Gift history/ }).click();
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    const originalGift = (await snapshot()).gifts.find(
+      (gift) => gift.id === giftId,
+    );
+    await btn("Duplicate");
+    assert.equal(await page.locator("#name").inputValue(), originalGift.name);
+    assert.equal(await page.locator("#giftOccasion").inputValue(), christmas);
+    assert.equal(
+      await page.locator("#status").inputValue(),
+      originalGift.status,
+    );
+    await modalBtn("Cancel");
+    assert.deepEqual((await snapshot()).gifts, [originalGift]);
+    await btn("Duplicate");
+    await fill("name", "Duplicate gift fixture");
+    await page.getByLabel("Jamie Example", { exact: true }).uncheck();
+    await page.locator("#giftOccasion").selectOption(alexBirthday.id);
+    await page.locator("#status").selectOption("Wrapped");
+    await page.locator(".gift-entry-details summary").click();
+    assert.equal(
+      await page.locator("#actual").inputValue(),
+      originalGift.actual,
+    );
+    await fill("actual", "17.50");
+    await modalBtn("Save copy");
+    const copiedGifts = (await snapshot()).gifts;
+    assert.deepEqual(
+      copiedGifts.find((gift) => gift.id === giftId),
+      originalGift,
+    );
+    const copiedGift = copiedGifts.find((gift) => gift.id !== giftId);
+    assert.deepEqual(
+      [
+        copiedGift.name,
+        copiedGift.occasion,
+        copiedGift.recipients,
+        copiedGift.status,
+        copiedGift.actual,
+        copiedGift.supplier,
+      ],
+      [
+        "Duplicate gift fixture",
+        alexBirthday.id,
+        [initial.people[0].id],
+        "Wrapped",
+        "17.50",
+        originalGift.supplier,
+      ],
+    );
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: copiedGift.name })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete");
     await page
       .locator("#giftRecipientFilter")
       .selectOption(initial.people[0].id);
@@ -2023,7 +2077,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.9", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.10", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

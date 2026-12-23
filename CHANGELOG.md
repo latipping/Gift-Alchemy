@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds an editable Duplicate action to gift cards. Copies are saved as independent gifts.
+
 - Adds one entry form in Gifts for ideas, plans and purchases, with optional occasions and lifecycle stages.
 
 - Uses consistent gaps for navigation, calendar, card sorting and other action groups.

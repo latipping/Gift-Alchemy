@@ -745,7 +745,7 @@ function giftCard(g) {
     ${g.productCode ? `<p>Product code ${esc(g.productCode)}</p>` : ""}
     ${g.photo ? `<img class="gift-photo" src="${esc(g.photo)}" alt="Photo of ${esc(g.name)}" loading="lazy">` : ""}
     ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
-    <div class="row gift-actions">${phase !== "history" ? btn("Buy", `buyGift('${g.id}')`) : ""}${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}</div>
+    <div class="row gift-actions">${phase !== "history" ? btn("Buy", `buyGift('${g.id}')`) : ""}${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}${btn("Duplicate", `duplicateGift('${g.id}')`, "secondary")}</div>
     <div class="row gift-shopping">
       <a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a>
       <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a>
@@ -934,6 +934,20 @@ function giftStatusOptions(
     .map((status) => [status, status]);
 }
 
+function duplicateGift(id) {
+  const original = S.gifts.find((gift) => gift.id === id);
+  if (!original) return;
+  const { yearlyGiftId, yearlyGiftYear, ...copy } = original;
+  editGift(null, null, {
+    draft: { ...copy, id: uid() },
+    afterSave: (gift) => {
+      if (page === "Gifts" && !gift.recipients.includes(giftRecipientFilter))
+        giftRecipientFilter = "";
+      renderAfterGiftSave(gift);
+    },
+  });
+}
+
 function editGift(
   id,
   idea,
@@ -941,39 +955,42 @@ function editGift(
     planId = "",
     recipientId = "",
     personEntry = false,
+    draft,
     afterSave = renderAfterGiftSave,
   } = {},
 ) {
   const t = target(),
-    g = S.gifts.find((x) => x.id === id) || {
-      id: uid(),
-      recipients: recipientId
-        ? [recipientId]
-        : planId
-          ? singlePlanRecipient(planId)
-          : page === "Discover"
-            ? t?.members || [person].filter(Boolean)
-            : giftRecipientFilter
-              ? [giftRecipientFilter]
-              : [],
-      occasion: planId,
-      status: planId ? "Shortlisted" : "Idea",
-      name: idea?.title || "",
-      notes: idea
-        ? [
-            idea.description,
-            idea.why,
-            idea.interests,
-            idea.emotion,
-            idea.cost,
-            idea.effort,
-            idea.personalisation,
-          ]
-            .filter(Boolean)
-            .join("\n")
-        : "",
-    };
-  const addEntry = personEntry || (!id && !idea && page === "Gifts");
+    g = draft ??
+      S.gifts.find((x) => x.id === id) ?? {
+        id: uid(),
+        recipients: recipientId
+          ? [recipientId]
+          : planId
+            ? singlePlanRecipient(planId)
+            : page === "Discover"
+              ? t?.members || [person].filter(Boolean)
+              : giftRecipientFilter
+                ? [giftRecipientFilter]
+                : [],
+        occasion: planId,
+        status: planId ? "Shortlisted" : "Idea",
+        name: idea?.title || "",
+        notes: idea
+          ? [
+              idea.description,
+              idea.why,
+              idea.interests,
+              idea.emotion,
+              idea.cost,
+              idea.effort,
+              idea.personalisation,
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : "",
+      };
+  const addEntry =
+    Boolean(draft) || personEntry || (!id && !idea && page === "Gifts");
   const quickIdea = !id && !planId && !addEntry;
   const chooseOccasion = addEntry && !planId;
   const plan =
@@ -1013,15 +1030,21 @@ function editGift(
     giftDetailsFields(g);
 
   modal(
-    addEntry ? "Add gift" : quickIdea ? "Save gift idea" : "Gift",
-    (!id && !personEntry
+    draft
+      ? "Duplicate gift"
+      : addEntry
+        ? "Add gift"
+        : quickIdea
+          ? "Save gift idea"
+          : "Gift",
+    (!id && !personEntry && !draft
       ? '<button id="scanInstead" type="button" class="secondary">Scan barcode</button>'
       : "") +
       (personEntry && plan ? `<p>${esc(plan.name)}</p>` : "") +
       field("Name / idea", "name", g.name) +
       `<fieldset id="giftRecipients"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
       (chooseOccasion
-        ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), "")}`
+        ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), g.occasion)}`
         : "") +
       (!quickIdea
         ? `<label for="status">Status</label>${select("status", giftStatusOptions(g.occasion, g.status, chooseOccasion), g.status)}`
@@ -1060,7 +1083,7 @@ function editGift(
         method,
       });
     },
-    "Save",
+    draft ? "Save copy" : "Save",
     afterSave,
     false,
   );
