@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hides dated past occasions under a collapsed Past occasions section.
+
 - Shows occasion gift stages as collapsed rows with arrows and gift counts.
 
 - Adds quick recipient navigation, bulk gift stage changes and a Buy action with saved shops. Uses Gifts consistently in the app.

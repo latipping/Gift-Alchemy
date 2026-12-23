@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v44", "shell-browser-test-update"),
+          body.toString().replace("shell-v45", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1903,7 +1903,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.5", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.6", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
@@ -1944,6 +1944,26 @@ test("release workflows at a GitHub Pages project subpath", async () => {
 
     await page.clock.setFixedTime(new Date(2028, 11, 1, 12));
     await btn("All occasions");
+    const pastOccasions = page
+      .locator("details")
+      .filter({
+        has: page.locator("summary").filter({ hasText: /^Past occasions/ }),
+      });
+    const pastChristmas = pastOccasions.getByRole("heading", {
+      name: "Christmas 2027",
+      includeHidden: true,
+    });
+    assert.equal(await pastChristmas.isVisible(), false);
+    await pastOccasions.locator("summary").click();
+    await pastChristmas.waitFor();
+    await pastOccasions
+      .locator(".panel")
+      .filter({ hasText: "Christmas 2027" })
+      .getByRole("button", { name: "Open plan" })
+      .click();
+    await page.getByRole("heading", { name: "Christmas 2027" }).waitFor();
+    await btn("All occasions");
+
     await page
       .locator(".panel")
       .filter({ hasText: "Christmas 2028" })

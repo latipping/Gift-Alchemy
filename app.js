@@ -1134,22 +1134,37 @@ function openOccasion(id) {
 }
 
 function occasionsPage() {
-  const plans = [...S.occasions, ...upcomingAutomaticOccasions()].sort((a, b) =>
-    (a.date || "9999").localeCompare(b.date || "9999"),
+  const now = new Date();
+  const today = localCalendarDate(now);
+  const year = now.getFullYear();
+  const plans = [...S.occasions, ...upcomingAutomaticOccasions()].map(
+    (plan) => {
+      if (!plan.recurring || !plan.date || plan.date >= today) return plan;
+      const thisYear = annualDate(plan.date, year);
+      return {
+        ...plan,
+        date: thisYear < today ? annualDate(plan.date, year + 1) : thisYear,
+      };
+    },
   );
-  return `<h2>Occasions</h2>${btn("+ Occasion", "editOcc()")}
-    ${
-      plans.length
-        ? plans
-            .map((o) =>
-              panel(`<h3>${esc(o.name)}</h3>
+  const upcoming = plans
+    .filter((plan) => !plan.date || plan.date >= today)
+    .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+  const past = plans
+    .filter((plan) => plan.date && plan.date < today)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const cards = (items) =>
+    items
+      .map((o) =>
+        panel(`<h3>${esc(o.name)}</h3>
       <p>${esc(displayProfileDate(o.date))}${o.recurring ? " · Repeats annually" : ""}</p>
       <p>${S.gifts.filter((g) => g.occasion === o.id).length} gifts · ${S.greetings.filter((g) => g.occasion === o.id).length} greeting cards</p>
       ${btn("Open plan", `openOccasion('${o.id}')`)}`),
-            )
-            .join("")
-        : "<p>Add a dated plan for Christmas, a birthday or another occasion.</p>"
-    }`;
+      )
+      .join("");
+  return `<h2>Occasions</h2>${btn("+ Occasion", "editOcc()")}
+    ${upcoming.length ? cards(upcoming) : "<p>No upcoming occasions.</p>"}
+    ${past.length ? `<details class="panel"><summary>Past occasions · ${past.length}</summary>${cards(past)}</details>` : ""}`;
 }
 
 function occasionPlan() {
