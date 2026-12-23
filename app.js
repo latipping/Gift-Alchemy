@@ -1511,7 +1511,9 @@ function editCard(did, cid) {
     field("Text", "text", c.text) +
       field("Alternative (optional)", "alt", c.alt) +
       `<label>Available to</label>${select("owner", [["", "Everyone"], ...alphabetical(S.people).map((p) => [p.id, p.name])], c.owner || "")}<label>Parent card (optional)</label>${select("parent", [["", "None"], ...d.cards.filter((x) => x.id !== cid).map((x) => [x.id, x.text])], c.parent || "")}` +
-      (cid ? btn("Delete", `removeCard('${did}','${cid}')`, "danger") : ""),
+      (cid
+        ? `<div class="row">${btn("Delete", `removeCard('${did}','${cid}')`, "danger")}</div>`
+        : ""),
     () => {
       if (!val("text").trim()) return false;
       if (d.kind === "pair" && !val("alt").trim()) {

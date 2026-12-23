@@ -194,6 +194,23 @@ label {
   font-size: 13px;
   font-weight: 600;
 }
+:where(
+    input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+    select,
+    textarea,
+    fieldset
+  )
+  + :is(details, fieldset) {
+  margin-block-start: var(--section-gap);
+}
+fieldset {
+  min-inline-size: 0;
+  margin-inline: 0;
+}
+legend {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -344,10 +361,6 @@ dialog input[type="date"] {
 dialog input[type="date"]::-webkit-date-and-time-value {
   min-inline-size: 0;
   text-align: left;
-}
-.gift-recipient-fields {
-  margin: var(--section-gap) 0 0;
-  min-inline-size: 0;
 }
 .gift-entry-details {
   margin-top: var(--section-gap);
@@ -535,6 +548,7 @@ h3,
   gap: 8px;
   min-height: var(--touch-target);
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .inline-check input {
   width: 20px;
@@ -604,6 +618,7 @@ details.panel:not([open]) > summary {
 #deckResults {
   display: grid;
   gap: var(--control-gap);
+  margin-block-start: var(--section-gap);
 }
 .browse-card {
   display: flex;

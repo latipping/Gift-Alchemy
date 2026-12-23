@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v66", "shell-browser-test-update"),
+          body.toString().replace("shell-v67", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -119,6 +119,15 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         ];
       }),
     );
+  const sectionGap = (container, before, after) =>
+    page
+      .locator(container)
+      .evaluate(
+        (root, { before, after }) =>
+          root.querySelector(after).getBoundingClientRect().top -
+          root.querySelector(before).getBoundingClientRect().bottom,
+        { before, after },
+      );
   const fill = (id, value) => page.locator("#" + id).fill(value);
   const snapshot = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("giftAlchemyV1")));
@@ -551,6 +560,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       initial.people.map((person) => person.id),
     );
     await page.getByText("Who to buy for", { exact: true }).waitFor();
+    assert.ok(
+      (await sectionGap(
+        "main",
+        "#occasionGiftPerson",
+        "#occasionGiftPerson + details > summary",
+      )) >= 16,
+    );
     assert.equal(
       await page.getByText("No gift planned", { exact: true }).count(),
       2,
@@ -635,6 +651,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await fill("name", "Bulk stage fixture");
     await modalBtn("Save");
     await btn("Move gifts to a stage");
+    assert.ok(
+      (await sectionGap(
+        "#modal",
+        "#bulkGiftStage",
+        "#bulkGiftStage + fieldset",
+      )) >= 16,
+    );
     await page.locator("#bulkGiftStage").selectOption("Decided");
     for (const gift of await page.locator("[name=bulkGift]").all())
       await gift.check();
@@ -854,20 +877,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     };
     await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
     await page.getByText("Photo ready to save.").waitFor();
-    const giftFormGap = (selector, following) =>
-      page
-        .locator("#modal")
-        .evaluate(
-          (dialog, { selector, following }) =>
-            dialog.querySelector(following).getBoundingClientRect().top -
-            dialog.querySelector(selector).getBoundingClientRect().bottom,
-          { selector, following },
-        );
     assert.ok(
-      (await giftFormGap("#purchaseName", ".gift-recipient-fields")) >= 16,
+      (await sectionGap("#modal", "#purchaseName", ".gift-recipient-fields")) >=
+        16,
     );
     assert.ok(
-      (await giftFormGap("#giftPhotoPreview", "#removeGiftPhoto")) >= 8,
+      (await sectionGap("#modal", "#giftPhotoPreview", "#removeGiftPhoto")) >=
+        8,
     );
     await page.locator("dialog [name=recipient]").first().check();
     await modalBtn("Save");
@@ -916,9 +932,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       await page.locator("#giftPhotoPreview").getAttribute("src"),
       purchase.photo,
     );
-    assert.ok((await giftFormGap("#name", ".gift-recipient-fields")) >= 16);
     assert.ok(
-      (await giftFormGap("#giftPhotoPreview", "#removeGiftPhoto")) >= 8,
+      (await sectionGap("#modal", "#name", ".gift-recipient-fields")) >= 16,
+    );
+    assert.ok(
+      (await sectionGap("#modal", "#giftPhotoPreview", "#removeGiftPhoto")) >=
+        8,
     );
     await modalBtn("Remove photo");
     await modalBtn("Save");
@@ -1822,6 +1841,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ],
     );
     await alexCard.getByRole("button", { name: "Edit", exact: true }).click();
+    assert.ok(
+      (await sectionGap(
+        "#modal",
+        "#greetingStatus",
+        "#greetingStatus + details > summary",
+      )) >= 16,
+    );
     await page.locator("#greetingStatus").selectOption("Bought");
     await modalBtn("Save");
     await page.getByRole("heading", { name: "Bought · 1" }).waitFor();
@@ -1843,6 +1869,19 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(wrappedBackupActions, true);
     await page.setViewportSize({ width: 375, height: 812 });
     await btn("Manage decks");
+    await btn("Browse");
+    assert.ok(
+      (await sectionGap("#modal", "#deckSearch", "#deckResults")) >= 16,
+    );
+    await page
+      .locator("#deckResults")
+      .getByRole("button", { name: "Edit", exact: true })
+      .first()
+      .click();
+    assert.ok(
+      (await sectionGap("#modal", "#parent", "#parent + .row > button")) >= 16,
+    );
+    await modalBtn("Cancel");
     await btn("Restore defaults");
     assert.equal(
       await page.getByRole("heading", { name: "Wrapping ideas" }).count(),
@@ -2341,7 +2380,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.17", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.18", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
