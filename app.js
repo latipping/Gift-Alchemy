@@ -1355,7 +1355,7 @@ function occasionRecipientsPanel(plan, gifts) {
           .join(" · ")
       : "No gift planned";
     return `<li><div><button class="recipient-name" onclick="openEventPerson('${profile.id}', ${row}, 'Occasion plan')">${esc(profile.name)}</button>
-      <small>${status}</small></div>
+      <small>${status}</small><small>Spent ${money(recipientGiftSpend(own, profile.id))}</small></div>
       <div class="gift-entry-actions">${btn("+ Gift", `editGift(null,null,{planId:'${plan.id}',recipientId:'${profile.id}'})`, "secondary")}${scanGiftButton(plan.id, profile.id)}</div></li>`;
   });
   return panel(`<div class="row"><h3>Who to buy for</h3>${btn("Choose recipients", `editOccasionRecipients('${plan.id}')`, "secondary")}</div>
@@ -1364,7 +1364,8 @@ function occasionRecipientsPanel(plan, gifts) {
         ? `<label for="occasionGiftPerson">Go to gifts for</label>
       <select id="occasionGiftPerson" onchange="if(this.value) openEventPerson(this.value, ${row}, 'Occasion plan')">
       ${opts([["", "Choose a recipient"], ...people.map((profile) => [profile.id, profile.name])], "")}</select>
-      <details><summary>Recipient overview</summary><ul class="occasion-recipients">${rows.join("")}</ul></details>`
+      <details><summary>Recipient overview</summary><ul class="occasion-recipients">${rows.join("")}</ul>
+      ${gifts.some((gift) => gift.recipients.length > 1 && Number(gift.actual)) ? '<p class="muted">Joint gift costs are split between recipients.</p>' : ""}</details>`
         : "<p>Choose the people you’re buying or making gifts for.</p>"
     }`);
 }

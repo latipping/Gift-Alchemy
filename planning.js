@@ -109,6 +109,18 @@ function openEventPerson(id, row, backPage) {
   go("Person gifts");
 }
 
+function recipientGiftSpend(gifts, recipientId) {
+  const pennies = gifts.reduce((total, gift) => {
+    const people = [...new Set(gift.recipients)];
+    const position = people.indexOf(recipientId);
+    if (position < 0) return total;
+    const cost = Math.round((Number(gift.actual) || 0) * 100);
+    const share = Math.floor(cost / people.length);
+    return total + share + Number(position < cost - share * people.length);
+  }, 0);
+  return pennies / 100;
+}
+
 function eventPersonGifts() {
   const profile = S.people.find((person) => person.id === eventPersonId);
   const gifts = S.gifts.filter((gift) =>
@@ -122,7 +134,7 @@ function eventPersonGifts() {
   const show = (list) => list.map((gift) => giftCard(gift)).join("");
   return `${btn(giftBackPage === "Event people" ? "Back to event" : "Back to occasion plan", "go(giftBackPage)", "secondary")}
     <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
-    ${planId ? `<p>${esc(selectedEvent.name)}</p>` : ""}
+    ${planId ? `<p>${esc(selectedEvent.name)} · ${linked.length} ${linked.length === 1 ? "gift" : "gifts"} · Spent ${money(recipientGiftSpend(linked, eventPersonId))}</p>` : ""}
     ${profile ? personGiftActions(profile.id, planId) : ""}
     ${linked.length && planId ? `<div class="row">${btn("Move gifts to a stage", `moveGiftStages('${planId}','${eventPersonId}')`, "secondary")}</div>` : ""}
     ${linked.length ? `<h3>For this event</h3>${show(linked)}` : ""}

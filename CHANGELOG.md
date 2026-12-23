@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shows spending beside recipient gift counts and keeps date fields within gift forms on phones.
+
 - Shortens the Greeting cards navigation label to Cards.
 
 - Archives occasions one calendar month after their date and offers fresh annual plans in the occasion backlog.

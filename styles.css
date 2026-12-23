@@ -338,6 +338,16 @@ dialog {
   padding: 20px;
   color: #263c34;
 }
+dialog input[type="date"] {
+  display: block;
+  inline-size: min(100%, 13rem);
+  max-inline-size: 100%;
+  min-block-size: var(--touch-target);
+}
+dialog input[type="date"]::-webkit-date-and-time-value {
+  min-inline-size: 0;
+  text-align: left;
+}
 .gift-recipient-fields {
   margin: var(--section-gap) 0 0;
   min-inline-size: 0;

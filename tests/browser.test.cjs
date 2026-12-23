@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v59", "shell-browser-test-update"),
+          body.toString().replace("shell-v60", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1231,6 +1231,14 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByLabel("Shop", { exact: true })
       .selectOption({ label: "Example shop" });
     await modalBtn("Save purchase");
+    await page.getByText("Recipient overview", { exact: true }).click();
+    for (const name of ["Alex Example", "Jamie Example"]) {
+      await page
+        .locator(".occasion-recipients li")
+        .filter({ hasText: name })
+        .getByText("Spent £21.00", { exact: true })
+        .waitFor();
+    }
     assert.equal((await snapshot()).gifts.length, 1);
     assert.deepEqual(
       (await snapshot()).gifts.map((gift) => [
@@ -1426,6 +1434,20 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await fill("name", "Manually added Christmas gift");
     await page.locator("#status").selectOption("Wrapped");
     await page.locator(".gift-entry-details summary").click();
+    await page.setViewportSize({ width: 320, height: 812 });
+    await page.locator("#deadline").fill("2027-12-24");
+    const dateFieldsFit = await page.locator("#modal").evaluate((dialog) => {
+      const cost = dialog.querySelector("#actual").getBoundingClientRect();
+      return (
+        dialog.scrollWidth <= dialog.clientWidth &&
+        ["#deadline", "#delivery"].every((id) => {
+          const field = dialog.querySelector(id).getBoundingClientRect();
+          return field.left === cost.left && field.right < cost.right;
+        })
+      );
+    });
+    assert.equal(dateFieldsFit, true);
+    await page.setViewportSize({ width: 375, height: 812 });
     await fill("actual", "12.50");
     await modalBtn("Save");
     const manualGift = await snapshot().then((state) =>
@@ -2232,7 +2254,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.13", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.14", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
