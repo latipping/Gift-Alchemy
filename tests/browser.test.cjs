@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v71", "shell-browser-test-update"),
+          body.toString().replace("shell-v72", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -196,6 +196,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       legacy.people.push({
         id: "legacy-person",
         name: "Legacy Example",
+        notes: "Enjoys days out with family",
         ratings: { d0c0: "yes", "d0-new-example": "maybe" },
       });
       const profile = legacy.people[0];
@@ -293,7 +294,28 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("People");
     await btn("Profile");
     await page.getByRole("heading", { name: "Legacy Example" }).waitFor();
-    await page.getByText("Original interest", { exact: true }).waitFor();
+    const originalInterest = page.getByText("Original interest", {
+      exact: true,
+    });
+    const giftingNote = page.getByText("Enjoys days out with family", {
+      exact: true,
+    });
+    const confirmedSummary = page
+      .locator("summary")
+      .getByText("Confirmed interests and preferences", { exact: true });
+    const notesSummary = page
+      .locator("summary")
+      .getByText("Notes for gifting", { exact: true });
+    await originalInterest.waitFor();
+    await giftingNote.waitFor();
+    await confirmedSummary.click();
+    await originalInterest.waitFor({ state: "hidden" });
+    assert.equal(await giftingNote.isVisible(), true);
+    await notesSummary.click();
+    await giftingNote.waitFor({ state: "hidden" });
+    await confirmedSummary.click();
+    await originalInterest.waitFor();
+    assert.equal(await giftingNote.isVisible(), false);
     await page.getByText("Previous deck answers", { exact: true }).click();
     await page.getByText("Redesigned interest", { exact: true }).waitFor();
     for (const selected of [
@@ -1553,9 +1575,17 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ],
       [[initial.people[1].id], christmas, "Wrapped", "12.50"],
     );
-    await page
-      .getByRole("heading", { name: "Manually added Christmas gift" })
-      .waitFor();
+    const christmasGiftHeading = page.getByRole("heading", {
+      name: "Manually added Christmas gift",
+    });
+    const christmasGiftSummary = page.locator("summary").filter({
+      hasText: /^For this event \(2\)$/,
+    });
+    await christmasGiftHeading.waitFor();
+    await christmasGiftSummary.click();
+    await christmasGiftHeading.waitFor({ state: "hidden" });
+    await christmasGiftSummary.click();
+    await christmasGiftHeading.waitFor();
     await page
       .locator(".gift-card")
       .filter({ hasText: "Manually added Christmas gift" })
@@ -1580,7 +1610,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Alex Example");
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     const givenGift = page
-      .locator(".panel")
+      .locator(".gift-card")
       .filter({ hasText: "Already given test gift" });
     assert.match(await givenGift.innerText(), /Given/);
     await givenGift.getByRole("button", { name: "Edit", exact: true }).click();
@@ -1662,11 +1692,28 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         .occasion,
       birthdayPlan.id,
     );
-    await page.getByRole("heading", { name: "For this event" }).waitFor();
-    assert.equal(
-      await page.getByText("Joint example gift", { exact: true }).isVisible(),
-      false,
-    );
+    const birthdayGiftHeading = page.getByRole("heading", {
+      name: "Birthday gift fixture",
+    });
+    const birthdayGiftSummary = page.locator("summary").filter({
+      hasText: /^For this event \(1\)$/,
+    });
+    const jointGiftHeading = page.getByRole("heading", {
+      name: "Joint example gift",
+    });
+    await birthdayGiftHeading.waitFor();
+    assert.equal(await jointGiftHeading.isVisible(), false);
+    await page
+      .locator("summary")
+      .filter({ hasText: /^Gift history \(/ })
+      .click();
+    await jointGiftHeading.waitFor();
+    assert.equal(await birthdayGiftHeading.isVisible(), true);
+    await birthdayGiftSummary.click();
+    await birthdayGiftHeading.waitFor({ state: "hidden" });
+    assert.equal(await jointGiftHeading.isVisible(), true);
+    await birthdayGiftSummary.click();
+    await birthdayGiftHeading.waitFor();
     await page
       .locator(".gift-card")
       .filter({ hasText: "Birthday gift fixture" })
@@ -2455,7 +2502,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.21", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.22", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

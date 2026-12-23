@@ -629,8 +629,9 @@ function profilePage() {
     <div class="row">${btn("Discover", `chooseDiscovery('person','${profile.id}')`, "secondary")}
       ${btn("Edit profile", `editPerson('${profile.id}')`, "secondary")}</div>
   </section>
-  ${confirmed ? panel(confirmed) : panel("<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>")}
-  ${notes.length ? panel(`<h3>Notes for gifting</h3><dl class="profile-notes">${fields(notes)}</dl>`) : ""}
+  <details class="panel" open><summary>Confirmed interests and preferences</summary>
+    ${confirmed || "<p>No confirmed interests or preferences yet. Sort a few cards in Discover to build this overview.</p>"}</details>
+  ${notes.length ? `<details class="panel" open><summary>Notes for gifting</summary><dl class="profile-notes">${fields(notes)}</dl></details>` : ""}
   ${profileDeckProgress(profile)}
   ${
     originalAnswers
@@ -656,16 +657,21 @@ function personGiftActions(recipientId, planId = "") {
     ${scanGiftButton(planId, recipientId)}</div>`;
 }
 
+function giftListSection(label, gifts, initiallyOpen = false) {
+  if (!gifts.length) return "";
+  return `<details class="panel"${initiallyOpen ? " open" : ""}><summary>${label} (${gifts.length})</summary>
+    ${gifts.map(giftCard).join("")}</details>`;
+}
+
 function giftLists(gifts, labels = giftPhaseLabels) {
-  return `${Object.entries(labels)
-    .map(([phase, label]) => {
-      const list = gifts.filter((gift) => giftPhase(gift) === phase);
-      return list.length
-        ? `<details class="panel"><summary>${label} (${list.length})</summary>
-        ${list.map((gift) => giftCard(gift)).join("")}</details>`
-        : "";
-    })
-    .join("")}`;
+  return Object.entries(labels)
+    .map(([phase, label]) =>
+      giftListSection(
+        label,
+        gifts.filter((gift) => giftPhase(gift) === phase),
+      ),
+    )
+    .join("");
 }
 function progressSummary(decks) {
   return `<span>${decks.filter((item) => item.quickDone).length}/${decks.length} Quick complete</span>
