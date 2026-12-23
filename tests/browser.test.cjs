@@ -1603,7 +1603,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     });
     await christmasGift.waitFor({ state: "attached" });
     assert.equal(await christmasGift.isVisible(), false);
-    await otherGifts.locator("summary").click();
+    await otherGifts.locator(":scope > summary").click();
     await christmasGift.waitFor();
     await btn("Back to event");
     await btn("Back to Calendar");
