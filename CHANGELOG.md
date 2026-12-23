@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keeps + Gift and Scan barcode side by side when recipient details wrap on narrow screens.
+
 - Hides dated past occasions under a collapsed Past occasions section.
 
 - Shows occasion gift stages as collapsed rows with arrows and gift counts.
