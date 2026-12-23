@@ -280,7 +280,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("heading", { name: "Across 2 people" }).waitFor();
     await page.getByText("1/12 decks complete", { exact: true }).waitFor();
     await page.getByText("8 cards reviewed", { exact: true }).waitFor();
-    await page.getByText("Second example", { exact: true }).click();
+    await page
+      .locator("#main")
+      .getByText("Second example", { exact: true })
+      .click();
     const otherProgress = page
       .locator("details")
       .filter({ has: page.getByText("Second example", { exact: true }) });
