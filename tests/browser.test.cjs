@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v56", "shell-browser-test-update"),
+          body.toString().replace("shell-v57", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1531,11 +1531,16 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       { giftId, christmas },
     );
     await nav("Home");
-    const homeMetrics = page.locator(".spending-metrics");
-    assert.deepEqual(await homeMetrics.locator("dd").allTextContents(), [
-      "£42.00",
-      "£18.00",
-    ]);
+    assert.equal(await page.locator("main .spending-metrics").count(), 0);
+    const homeLayout = await page.locator("main").evaluate((main) => {
+      const occasions = main.querySelector(".event-actions").closest(".panel");
+      const shortcuts = main.querySelector(".grid");
+      return (
+        occasions.getBoundingClientRect().bottom <
+        shortcuts.getBoundingClientRect().top
+      );
+    });
+    assert.equal(homeLayout, true);
     await page.getByRole("button", { name: /Spending/ }).click();
     const spendingPanels = page
       .locator("main .panel")
