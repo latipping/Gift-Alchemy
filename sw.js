@@ -1,4 +1,4 @@
-const CACHE = "gift-alchemy-shell-v38";
+const CACHE = "gift-alchemy-shell-v39";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const SHELL = [
   "./yearly.js",
   "./release.js",
   "./barcode.js",
+  "./gift-details.js",
   "./printing.js",
   "./contacts.js",
   "./greetings.js",

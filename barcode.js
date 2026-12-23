@@ -343,7 +343,7 @@ function recordPurchase(
         ? `<label for="purchaseOccasion">Occasion (optional)</label>${select("purchaseOccasion", occOpts())}`
         : "") +
       field("Price paid (£)", "purchasePrice", draft.actual, "number") +
-      field("Shop", "purchaseShop", draft.supplier) +
+      giftDetailsFields(draft) +
       (draft.notes ? area("Notes", "purchaseNotes", draft.notes) : ""),
     () => {
       const name = val("purchaseName").trim();
@@ -361,24 +361,25 @@ function recordPurchase(
           "Enter a product name and choose a recipient. Any barcode must have 8–14 digits and any price must be zero or more.";
         return false;
       }
-      S.gifts.push({
+      return persistGift({
         ...draft,
         id: uid(),
         name,
         barcode,
         recipients: people,
-        occasion: resolveOccasion(occasion?.id || val("purchaseOccasion")),
+        occasion: occasion?.id || val("purchaseOccasion"),
         status: "Received / made",
         method: "Buy",
         actual: price,
-        supplier: val("purchaseShop").trim(),
+        ...giftDetailsValues(),
         notes: val("purchaseNotes"),
       });
-      if (page === "Presents") giftView = "history";
     },
     "Save",
     afterSave,
+    false,
   );
+  setupGiftDetails(draft.photo);
   $("purchasePrice").step = "0.01";
   startPurchaseScanner();
 }

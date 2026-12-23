@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds clothing sizes, product codes, reusable shops and one photo per present, including scanned purchases.
+
 - Adds direct barcode scanning wherever you add a present, with recipient and occasion prefilled where selected.
 
 - Collapses Sort cards and Creative combinations by default in Discover.

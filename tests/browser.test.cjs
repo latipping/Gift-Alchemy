@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v38", "shell-browser-test-update"),
+          body.toString().replace("shell-v39", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -195,7 +195,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         S.discovery.combinations.previous.locks.d0,
       ]),
       [
-        3,
+        4,
         "yes",
         "Redesigned interest",
         true,
@@ -204,7 +204,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         undefined,
       ],
     );
-    assert.equal((await snapshot()).schemaVersion, 3);
+    assert.equal((await snapshot()).schemaVersion, 4);
     assert.deepEqual(
       await page.evaluate(() => {
         const existing = emptyState();
@@ -626,10 +626,26 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "Matched fixture product",
     );
     assert.equal(await page.locator("#purchasePrice").inputValue(), "");
-    assert.equal(await page.locator("#purchaseShop").inputValue(), "");
+    assert.equal(await page.locator("#giftShop").inputValue(), "");
     await fill("purchaseName", "Barcode fixture gift");
     await fill("purchasePrice", "18.50");
-    await fill("purchaseShop", "Example shop");
+    await page.getByLabel("Shop", { exact: true }).selectOption("new");
+    await fill("giftShopName", "Example shop");
+    await fill("clothingSize", "UK 12");
+    await fill("productCode", "SKU-012");
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 15;
+      canvas.getContext("2d").fillRect(0, 0, 15, 15);
+      return canvas.toDataURL().split(",")[1];
+    });
+    const syntheticPhoto = {
+      name: "fixture.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    };
+    await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
+    await page.getByText("Photo ready to save.").waitFor();
     await page.locator("dialog [name=recipient]").first().check();
     await modalBtn("Save");
     const purchase = (await snapshot()).gifts.find(
@@ -643,6 +659,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         purchase.status,
         purchase.actual,
         purchase.supplier,
+        purchase.clothingSize,
+        purchase.productCode,
       ],
       [
         "4006381333931",
@@ -651,6 +669,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         "Received / made",
         "18.50",
         "Example shop",
+        "UK 12",
+        "SKU-012",
       ],
     );
     await page
@@ -662,6 +682,27 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       await page.locator("#giftBarcode").inputValue(),
       "4006381333931",
     );
+    assert.equal(
+      await page.locator("#giftShop option:checked").textContent(),
+      "Example shop",
+    );
+    assert.equal(await page.locator("#clothingSize").inputValue(), "UK 12");
+    assert.equal(await page.locator("#productCode").inputValue(), "SKU-012");
+    assert.equal(
+      await page.locator("#giftPhotoPreview").getAttribute("src"),
+      purchase.photo,
+    );
+    await modalBtn("Remove photo");
+    await modalBtn("Save");
+    assert.equal(
+      (await snapshot()).gifts.find((gift) => gift.id === purchase.id).photo,
+      "",
+    );
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Barcode fixture gift" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
     await modalBtn("Delete");
 
     await btn("All occasions");
@@ -911,6 +952,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await modalBtn("Cancel");
     await btn("Save my idea");
     await fill("name", "Joint example gift");
+    await page
+      .getByLabel("Shop", { exact: true })
+      .selectOption({ label: "Example shop" });
+    await fill("clothingSize", "XL");
+    await fill("productCode", "SKU-JOINT");
+    await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
+    await page.getByText("Photo ready to save.").waitFor();
     assert.equal(await page.locator("dialog #occ").count(), 0);
     await modalBtn("Save");
     assert.equal((await snapshot()).gifts[0].recipients.length, 2);
@@ -1588,6 +1636,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(
       () => S.gifts.length === 1 && S.discovery.saved.length === 1,
     );
+    const restored = await snapshot();
+    assert.equal(restored.gifts[0].productCode, "SKU-JOINT");
+    assert.equal(restored.gifts[0].clothingSize, "XL");
+    assert.equal(restored.gifts[0].supplier, "Example shop");
+    assert.match(restored.gifts[0].photo, /^data:image\/jpeg;base64,/);
+    assert.deepEqual(restored.shops, ["Example shop"]);
     await page.locator("input[type=file]").setInputFiles({
       name: "bad.json",
       mimeType: "application/json",

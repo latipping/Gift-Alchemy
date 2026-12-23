@@ -291,6 +291,9 @@ function exportCsv() {
                 "Committed (GBP)",
                 "Actual (GBP)",
                 "Deadline",
+                ...(type === "gifts"
+                  ? ["Shop", "Clothing size", "Product code"]
+                  : []),
               ],
               ...[
                 ...(type !== "greetings"
@@ -311,6 +314,9 @@ function exportCsv() {
                 record.committed,
                 record.actual,
                 displayProfileDate(record.deadline),
+                ...(type === "gifts"
+                  ? [record.supplier, record.clothingSize, record.productCode]
+                  : []),
               ]),
             ];
       const cell = (value) => {

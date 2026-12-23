@@ -103,12 +103,19 @@ function btn(t, fn, cls = "") {
 function panel(x, extraClass = "") {
   return `<div class="panel ${extraClass}">${x}</div>`;
 }
-function modal(title, html, fn, action = "Save", afterSave = render) {
+function modal(
+  title,
+  html,
+  fn,
+  action = "Save",
+  afterSave = render,
+  saveChanges = true,
+) {
   $("modal").innerHTML =
     `<h2 id="modal-title">${title}</h2>${html}<div class="row dialog-actions">${btn("Cancel", "$('modal').close()", "secondary")}<button id="confirm">${action}</button></div>`;
   $("confirm").onclick = () => {
     if (fn() !== false) {
-      if (!save()) return;
+      if (saveChanges && !save()) return;
       $("modal").close();
       afterSave();
     }
@@ -696,6 +703,9 @@ function giftCard(g) {
     ${personAndOccasion ? `<p class="gift-recipient">${esc(personAndOccasion)}</p>` : ""}
     <div class="gift-meta"><span class="pill">${esc(status)}</span>${price === undefined ? "" : `<span>${esc(money(price))}</span>`}</div>
     ${g.supplier ? `<p class="gift-recipient">${esc(g.supplier)}</p>` : ""}
+    ${g.clothingSize ? `<p>Size ${esc(g.clothingSize)}</p>` : ""}
+    ${g.productCode ? `<p>Product code ${esc(g.productCode)}</p>` : ""}
+    ${g.photo ? `<img class="gift-photo" src="${esc(g.photo)}" alt="Photo of ${esc(g.name)}" loading="lazy">` : ""}
     ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
     <div class="row gift-actions">${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}</div>
     <div class="row gift-shopping">
@@ -859,12 +869,12 @@ function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
           field("Gift deadline", "deadline", g.deadline, "date") +
           field("Delivery date", "delivery", g.delivery, "date") +
           field("Order reference", "reference", g.reference) +
-          field("Shop / supplier", "supplier", g.supplier) +
           field("Barcode", "giftBarcode", g.barcode) +
           field("Product link", "url", g.url) +
           field("Committed cost (£)", "committed", g.committed, "number")
         : "") +
       area("Notes", "notes", g.notes) +
+      giftDetailsFields(g) +
       (id
         ? `<div class="row">
         ${g.recipients.length ? btn(g.yearlyGiftId && S.yearlyGifts.some((rule) => rule.id === g.yearlyGiftId) ? "Edit yearly present" : "Repeat yearly", `yearlyGiftFromRecord('${id}')`, "secondary") : ""}
@@ -872,16 +882,18 @@ function editGift(id, idea, planId = "", recipientId = "", afterSave = render) {
         : ""),
     () => {
       if (!val("name").trim()) return false;
-      Object.assign(g, giftFormFields(), {
+      return persistGift({
+        ...g,
+        ...giftFormFields(),
         status: val("status") || g.status,
         method: val("method"),
       });
-      if (!id) S.gifts.push(g);
-      if (page === "Presents") giftView = giftPhase(g);
     },
     "Save",
     afterSave,
+    false,
   );
+  setupGiftDetails(g.photo);
   if (!id) {
     $("scanInstead").onclick = () =>
       recordPurchase(planId, "", giftFormFields(), afterSave);
@@ -898,7 +910,7 @@ function giftFormFields() {
     url: val("url"),
     delivery: val("delivery"),
     reference: val("reference"),
-    supplier: val("supplier"),
+    ...giftDetailsValues(),
     barcode: val("giftBarcode").trim(),
     committed: val("committed"),
     notes: val("notes"),

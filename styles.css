@@ -937,3 +937,14 @@ details .profile-card-group {
 #barcodeStatus:empty {
   display: none;
 }
+
+.gift-photo {
+  display: block;
+  max-width: min(100%, 18rem);
+  max-height: 16rem;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.gift-photo[hidden] {
+  display: none;
+}
