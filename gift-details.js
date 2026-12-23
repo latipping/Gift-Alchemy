@@ -1,4 +1,4 @@
-function giftDetailsFields(gift) {
+function giftShopFields(gift) {
   const shops = shopList([...S.shops, gift.supplier]).sort(nameOrder.compare);
   const selectedShop = shops.findIndex(
     (shop) => shop.toLowerCase() === gift.supplier?.trim().toLowerCase(),
@@ -7,22 +7,30 @@ function giftDetailsFields(gift) {
     <label for="giftShop">Shop</label>
     ${select("giftShop", [["", "No shop selected"], ...shops.map((shop, i) => [String(i), shop]), ["new", "+ Add a shop"]], String(selectedShop))}
     <div id="newGiftShop" hidden>${field("New shop name", "giftShopName")}</div>
+  `;
+}
+
+function giftDetailsFields(gift) {
+  return `${giftShopFields(gift)}
     ${field("Clothing size", "clothingSize", gift.clothingSize)}
     ${field("Product code / SKU", "productCode", gift.productCode)}
-    <label for="giftPhotoInput">Present photo</label>
+    <label for="giftPhotoInput">Gift photo</label>
     <input id="giftPhotoInput" type="file" accept="image/*" aria-describedby="giftPhotoStatus">
     <p id="giftPhotoStatus" role="status" class="muted"></p>
-    <img id="giftPhotoPreview" class="gift-photo" alt="Present photo preview" hidden>
+    <img id="giftPhotoPreview" class="gift-photo" alt="Gift photo preview" hidden>
     <button type="button" id="removeGiftPhoto" class="secondary" hidden>Remove photo</button>`;
 }
 
-function setupGiftDetails(photo) {
+function setupGiftShop() {
   const shop = $("giftShop");
   shop.onchange = () => {
     $("newGiftShop").hidden = shop.value !== "new";
     if (shop.value === "new") $("giftShopName").focus();
   };
+}
 
+function setupGiftDetails(photo) {
+  setupGiftShop();
   const input = $("giftPhotoInput");
   const preview = $("giftPhotoPreview");
   const remove = $("removeGiftPhoto");
@@ -87,15 +95,15 @@ async function prepareGiftPhoto(file) {
   }
 }
 
-function giftDetailsValues() {
+function selectedGiftShop() {
   const shop = $("giftShop");
+  if (shop.value === "new") return val("giftShopName").trim();
+  return shop.value ? shop.selectedOptions[0].text : "";
+}
+
+function giftDetailsValues() {
   return {
-    supplier:
-      shop.value === "new"
-        ? val("giftShopName").trim()
-        : shop.value
-          ? shop.selectedOptions[0].text
-          : "",
+    supplier: selectedGiftShop(),
     clothingSize: val("clothingSize").trim(),
     productCode: val("productCode").trim(),
     photo: $("giftPhotoPreview").getAttribute("src") || "",
@@ -129,7 +137,7 @@ function persistGift(gift) {
     S.occasions.length = previous.occasionCount;
     return false;
   }
-  if (page === "Presents") giftView = giftPhase(gift);
+  if (page === "Gifts") giftView = giftPhase(gift);
   return gift;
 }
 

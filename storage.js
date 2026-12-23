@@ -160,7 +160,7 @@ function migrateState(data) {
         ),
     )
   ) {
-    throw new Error("Invalid yearly present.");
+    throw new Error("Invalid yearly gift.");
   }
   for (const person of [...data.people, ...(data.groups ?? [])]) {
     if (
@@ -190,7 +190,7 @@ function migrateState(data) {
           !validGiftPhoto(gift.photo)),
     )
   )
-    throw new Error("Invalid shop or present details.");
+    throw new Error("Invalid shop or gift details.");
   const state = emptyState();
   for (const key of COLLECTIONS) {
     if (data[key] !== undefined) state[key] = data[key];

@@ -124,6 +124,7 @@ function eventPersonGifts() {
     <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
     ${planId ? `<p>${esc(selectedEvent.name)}</p>` : ""}
     ${profile ? personGiftActions(profile.id, planId) : ""}
+    ${linked.length && planId ? `<div class="row">${btn("Move gifts to a stage", `moveGiftStages('${planId}','${eventPersonId}')`, "secondary")}</div>` : ""}
     ${linked.length ? `<h3>For this event</h3>${show(linked)}` : ""}
     ${other.length ? `<h3>${linked.length ? "Other gifts" : "All statuses"}</h3>${show(other)}` : ""}
     ${gifts.length ? "" : "<p>No gifts recorded for this person yet.</p>"}`;
@@ -266,7 +267,7 @@ function exportCsv() {
     ${select(
       "csvType",
       [
-        ["gifts", "Presents"],
+        ["gifts", "Gifts"],
         ["greetings", "Greeting cards"],
         ["occasions", "Occasions"],
         ["spending", "Expenditure"],
@@ -303,7 +304,7 @@ function exportCsv() {
               ],
               ...[
                 ...(type !== "greetings"
-                  ? S.gifts.map((g) => ["Present", g])
+                  ? S.gifts.map((g) => ["Gift", g])
                   : []),
                 ...(type !== "gifts"
                   ? S.greetings.map((g) => ["Greeting card", g])
