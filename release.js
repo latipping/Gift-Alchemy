@@ -287,10 +287,18 @@ function clearLocalData() {
 }
 
 function trackBottomNavigation() {
-  const viewport = window.visualViewport;
-  if (!viewport) return;
   const nav = $("nav");
   const root = document.documentElement;
+  function measureNavigation() {
+    const height = Math.ceil(nav.getBoundingClientRect().height);
+    if (height) root.style.setProperty("--navigation-height", height + "px");
+  }
+  measureNavigation();
+  if ("ResizeObserver" in window)
+    new ResizeObserver(measureNavigation).observe(nav);
+
+  const viewport = window.visualViewport;
+  if (!viewport) return;
   let offset = 0;
   function alignNavigation() {
     // The browser can shrink the visible viewport while the fixed nav still

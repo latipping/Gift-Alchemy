@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v54", "shell-browser-test-update"),
+          body.toString().replace("shell-v55", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1109,6 +1109,17 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         (await controlGaps(page.locator(".combination-actions").first()))
           .spaced,
       );
+      const summaryGap = await page
+        .locator("#creativeCombinations")
+        .evaluate((panel) => {
+          const summary = panel.querySelector("summary");
+          const toolbar = panel.querySelector(".row");
+          return (
+            toolbar.getBoundingClientRect().top -
+            summary.getBoundingClientRect().bottom
+          );
+        });
+      assert.ok(summaryGap >= 8);
       const layout = await page
         .locator(".combination-grid")
         .evaluate((grid) => ({
@@ -1595,6 +1606,16 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
       true,
     );
+    const middleGiftAction = page
+      .locator(".gift-card")
+      .nth(5)
+      .getByRole("button", { name: "Edit", exact: true });
+    const clearsNavigation = await middleGiftAction.evaluate((button) => {
+      button.scrollIntoView({ block: "end" });
+      const navTop = document.querySelector("#nav").getBoundingClientRect().top;
+      return navTop - button.getBoundingClientRect().bottom >= 8;
+    });
+    assert.equal(clearsNavigation, true);
     const viewportAdjusted = await floatingBar.evaluate((nav) => {
       const viewport = window.visualViewport;
       const reducedHeight = viewport.height - 46;

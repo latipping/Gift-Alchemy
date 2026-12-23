@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds room around Discover and deck browser controls, and keeps scrolled-to buttons clear of the floating navigation.
+
 - Opens Gifts on Occasion plans by default. Saved ideas are available under Backlog.
 
 - Uses cleaner sans-serif typography and sage accents, with more colour in Discover.
