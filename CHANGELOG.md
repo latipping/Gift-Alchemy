@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Makes the current event’s gifts, confirmed profile interests and gifting notes independently collapsible on individual views.
+
 - Keeps gift ideas, other occasion plans and gift history in separate collapsed sections on the recipient’s occasion view.
 
 - Groups each Home occasion with its spending figures in a single card.

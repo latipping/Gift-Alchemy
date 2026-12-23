@@ -142,13 +142,12 @@ function eventPersonGifts() {
     gift.id === selectedEvent.recordId || (planId && gift.occasion === planId);
   const linked = gifts.filter(isEventGift);
   const other = gifts.filter((gift) => !isEventGift(gift));
-  const show = (list) => list.map((gift) => giftCard(gift)).join("");
   return `${btn(giftBackPage === "Event people" ? "Back to event" : "Back to occasion plan", "go(giftBackPage)", "secondary")}
     <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
     ${planId ? `<p>${esc(selectedEvent.name)} · ${linked.length} ${linked.length === 1 ? "gift" : "gifts"} · Spent ${money(recipientGiftSpend(linked, eventPersonId))}</p>` : ""}
     ${profile ? personGiftActions(profile.id, planId) : ""}
     ${linked.length && planId ? `<div class="row">${btn("Move gifts to a stage", `moveGiftStages('${planId}','${eventPersonId}')`, "secondary")}</div>` : ""}
-    ${linked.length ? `<h3>For this event</h3>${show(linked)}` : `<p>No gifts for this ${planId ? "occasion" : "event"} yet.</p>`}
+    ${giftListSection("For this event", linked, true) || `<p>No gifts for this ${planId ? "occasion" : "event"} yet.</p>`}
     ${giftLists(other, {
       backlog: "Gift ideas",
       proposed: "Other occasion plans",
