@@ -11,6 +11,11 @@
   --section-gap: 16px;
   --touch-target: 44px;
   --navigation-gap: max(12px, env(safe-area-inset-bottom));
+  --navigation-clearance: calc(
+    var(--navigation-height, 72px) + var(--navigation-gap) +
+      var(--navigation-offset, 0px) + var(--section-gap)
+  );
+  scroll-padding-block-end: var(--navigation-clearance);
 }
 * {
   box-sizing: border-box;
@@ -413,9 +418,7 @@ header {
 main {
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  padding-bottom: calc(
-    86px + var(--navigation-gap) + var(--navigation-offset, 0px)
-  );
+  padding-bottom: var(--navigation-clearance);
 }
 input,
 select,
@@ -455,6 +458,9 @@ h3,
 .combination-panel {
   padding: 12px;
   scroll-margin-top: 12px;
+}
+.combination-panel[open] > summary {
+  margin-bottom: var(--control-gap);
 }
 .combination-card {
   display: flex;
@@ -576,11 +582,22 @@ summary {
   font: 650 1.0625rem/1.35 var(--font);
   min-height: 36px;
 }
+#deckResults {
+  display: grid;
+  gap: var(--control-gap);
+}
 .browse-card {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--control-gap);
+  margin: 0;
+}
+.browse-card .inline-check {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

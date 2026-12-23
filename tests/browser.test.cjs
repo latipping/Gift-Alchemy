@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v53", "shell-browser-test-update"),
+          body.toString().replace("shell-v55", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1109,6 +1109,17 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         (await controlGaps(page.locator(".combination-actions").first()))
           .spaced,
       );
+      const summaryGap = await page
+        .locator("#creativeCombinations")
+        .evaluate((panel) => {
+          const summary = panel.querySelector("summary");
+          const toolbar = panel.querySelector(".row");
+          return (
+            toolbar.getBoundingClientRect().top -
+            summary.getBoundingClientRect().bottom
+          );
+        });
+      assert.ok(summaryGap >= 8);
       const layout = await page
         .locator(".combination-grid")
         .evaluate((grid) => ({
@@ -1162,6 +1173,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal((await snapshot()).gifts[0].occasion, "");
     const giftId = (await snapshot()).gifts[0].id;
     await nav("Gifts");
+    const giftTabs = page.getByRole("group", { name: "Gift views" });
+    assert.equal(
+      await giftTabs
+        .getByRole("button", { name: /Occasion plans/ })
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(
+      await page
+        .getByRole("heading", { name: "Joint example gift" })
+        .isVisible(),
+      false,
+    );
+    await giftTabs.getByRole("button", { name: /Backlog/ }).click();
+    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     await btn("Propose for occasion");
     await page.locator("#proposalOccasion").selectOption(christmas);
     await modalBtn("Propose");
@@ -1580,6 +1606,16 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       ),
       true,
     );
+    const middleGiftAction = page
+      .locator(".gift-card")
+      .nth(5)
+      .getByRole("button", { name: "Edit", exact: true });
+    const clearsNavigation = await middleGiftAction.evaluate((button) => {
+      button.scrollIntoView({ block: "end" });
+      const navTop = document.querySelector("#nav").getBoundingClientRect().top;
+      return navTop - button.getBoundingClientRect().bottom >= 8;
+    });
+    assert.equal(clearsNavigation, true);
     const viewportAdjusted = await floatingBar.evaluate((nav) => {
       const viewport = window.visualViewport;
       const reducedHeight = viewport.height - 46;
@@ -2167,7 +2203,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.11", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.12", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

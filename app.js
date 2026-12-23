@@ -660,7 +660,7 @@ function nextGiftStage(status) {
   return giftStates[giftStates.indexOf(status) + 1];
 }
 
-let giftView = "backlog";
+let giftView = "proposed";
 let giftRecipientFilter = "";
 const giftPhaseLabels = {
   backlog: "Backlog",
