@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v61", "shell-browser-test-update"),
+          body.toString().replace("shell-v62", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -294,10 +294,20 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByText("Things they own or would avoid", { exact: true })
       .click();
     await page.getByText("Hard exclusion", { exact: true }).waitFor();
-    await page.getByText("Deck progress", { exact: true }).click();
-    const profileProgress = page
-      .locator("details")
-      .filter({ has: page.getByText("Deck progress", { exact: true }) });
+    const profileProgress = page.locator(".deck-progress-panel");
+    const compact = await profileProgress.evaluate((panel) => {
+      const summary = panel.querySelector("summary");
+      const bounds = panel.getBoundingClientRect();
+      const style = getComputedStyle(summary);
+      return (
+        !panel.open &&
+        bounds.height >= 44 &&
+        bounds.height <= 52 &&
+        style.paddingBlockStart === style.paddingBlockEnd
+      );
+    });
+    assert.equal(compact, true);
+    await profileProgress.locator("summary").click();
     await profileProgress
       .getByText("1/6 decks complete", { exact: true })
       .waitFor();

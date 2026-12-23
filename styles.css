@@ -840,6 +840,15 @@ details .profile-card-group {
   margin-top: 6px;
 }
 
+.deck-progress-panel:not([open]) {
+  padding: 0;
+}
+.deck-progress-panel:not([open]) > summary {
+  min-height: var(--touch-target);
+  padding: 12px 16px;
+  border-radius: inherit;
+}
+
 .progress-summary {
   display: flex;
   gap: 6px 14px;
