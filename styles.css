@@ -338,6 +338,10 @@ dialog {
   padding: 20px;
   color: #263c34;
 }
+.gift-recipient-fields {
+  margin: var(--section-gap) 0 0;
+  min-inline-size: 0;
+}
 .gift-entry-details {
   margin-top: var(--section-gap);
 }
@@ -662,6 +666,9 @@ summary {
   }
 }
 
+details[open] > summary + .event-actions {
+  margin-top: var(--control-gap);
+}
 .event-actions {
   display: grid;
   justify-items: start;
@@ -1141,6 +1148,9 @@ details .profile-card-group {
   max-height: 16rem;
   object-fit: contain;
   border-radius: 8px;
+}
+#removeGiftPhoto {
+  margin-top: var(--control-gap);
 }
 .gift-photo[hidden] {
   display: none;

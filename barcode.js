@@ -338,7 +338,7 @@ function recordPurchase(
     <video id="barcodeCamera" class="barcode-camera" autoplay playsinline muted hidden></video>
     <p id="barcodeStatus" role="status"></p>` +
       field("Product name", "purchaseName", draft.name) +
-      `<fieldset><legend>Who is it for?</legend>${checks(preset)}</fieldset>` +
+      `<fieldset class="gift-recipient-fields"><legend>Who is it for?</legend>${checks(preset)}</fieldset>` +
       (!occasion
         ? `<label for="purchaseOccasion">Occasion (optional)</label>${select("purchaseOccasion", occOpts())}`
         : "") +

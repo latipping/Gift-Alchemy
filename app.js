@@ -142,7 +142,38 @@ const profileOccasionLabels = {
   anniversary: "Anniversary",
 };
 
+function annualOccasion(source, year) {
+  if (
+    !source?.recurring ||
+    !source.date ||
+    year < Number(source.date.slice(0, 4))
+  )
+    return;
+  return {
+    id: `annual:${year}:${source.id}`,
+    templateId: source.id,
+    year,
+    name: source.name,
+    date: annualDate(source.date, year),
+    recipients: source.recipients ?? [],
+  };
+}
+
+function isArchivedOccasion(plan, today) {
+  if (!plan.date) return false;
+  const [year, month, day] = plan.date.split("-").map(Number);
+  const endOfNextMonth = new Date(year, month + 1, 0).getDate();
+  const archiveDate = new Date(year, month, Math.min(day, endOfNextMonth));
+  return localCalendarDate(archiveDate) <= today;
+}
+
 function automaticOccasion(key) {
+  const annual = /^annual:(\d{4}):([A-Za-z0-9_-]+)$/.exec(key);
+  if (annual)
+    return annualOccasion(
+      S.occasions.find((plan) => plan.id === annual[2]),
+      Number(annual[1]),
+    );
   const christmas = /^christmas:(\d{4})$/.exec(key);
   if (christmas) {
     const year = Number(christmas[1]);
@@ -171,6 +202,13 @@ function automaticOccasion(key) {
 }
 
 function occasionRefersToAutomaticEvent(plan, event) {
+  if (event.templateId) {
+    return (
+      plan.id === event.templateId ||
+      plan.calendarKey ===
+        `annual:${plan.date?.slice(0, 4)}:${event.templateId}`
+    );
+  }
   return event.field
     ? plan.recipients?.includes(event.recipients[0]) &&
         new RegExp(`\\b${event.field}\\b`, "i").test(plan.name)
@@ -190,12 +228,20 @@ function resolveOccasion(value) {
   if (!event) return value;
   const existing = existingAutomaticPlan(event);
   if (existing) return existing.id;
+  const previous = S.occasions
+    .filter(
+      (plan) =>
+        plan.date &&
+        plan.date < event.date &&
+        occasionRefersToAutomaticEvent(plan, event),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
   const plan = {
     id: uid(),
     calendarKey: event.id,
     name: event.name,
     date: event.date,
-    recipients: event.recipients,
+    recipients: [...(previous?.recipients ?? event.recipients)],
     recurring: false,
   };
   S.occasions.push(plan);
@@ -203,7 +249,7 @@ function resolveOccasion(value) {
 }
 
 function automaticOccasions(year) {
-  return [
+  const builtIn = [
     automaticOccasion(`christmas:${year}`),
     ...S.people.flatMap((profile) =>
       Object.keys(profileOccasionLabels)
@@ -211,6 +257,14 @@ function automaticOccasions(year) {
         .map((field) => automaticOccasion(`${field}:${year}:${profile.id}`)),
     ),
   ];
+  const custom = S.occasions
+    .filter(
+      (plan) =>
+        !builtIn.some((event) => occasionRefersToAutomaticEvent(plan, event)),
+    )
+    .map((plan) => annualOccasion(plan, year))
+    .filter(Boolean);
+  return [...builtIn, ...custom];
 }
 
 function localCalendarDate(now = new Date()) {
@@ -221,14 +275,48 @@ function localCalendarDate(now = new Date()) {
   ].join("-");
 }
 
-function upcomingAutomaticOccasions() {
-  const now = new Date();
+function upcomingAutomaticOccasions(now = new Date()) {
   const year = now.getFullYear();
   const today = localCalendarDate(now);
-  const nextYear = automaticOccasions(year + 1);
-  return automaticOccasions(year)
-    .map((event, index) => (event.date >= today ? event : nextYear[index]))
-    .filter((event) => !existingAutomaticPlan(event));
+  const seen = new Set();
+  return [...automaticOccasions(year), ...automaticOccasions(year + 1)].filter(
+    (event) => {
+      const series = event.id.replace(/:\d{4}(?=:|$)/, "");
+      if (event.date < today || seen.has(series)) return false;
+      seen.add(series);
+      return !existingAutomaticPlan(event);
+    },
+  );
+}
+
+function occasionBacklog() {
+  const now = new Date();
+  const today = localCalendarDate(now);
+  const archived = S.occasions.filter((plan) =>
+    isArchivedOccasion(plan, today),
+  );
+  const upcoming = upcomingAutomaticOccasions(now)
+    .filter((event) =>
+      archived.some(
+        (plan) =>
+          occasionRefersToAutomaticEvent(plan, event) &&
+          (!giftRecipientFilter ||
+            event.recipients.includes(giftRecipientFilter) ||
+            plan.recipients?.includes(giftRecipientFilter)),
+      ),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!upcoming.length) return "";
+  return `<details class="panel"><summary>Occasion backlog · ${upcoming.length}</summary>
+    <div class="event-actions">${upcoming
+      .map((event) =>
+        btn(
+          esc(event.name + " · " + displayProfileDate(event.date)),
+          `openOccasion('${event.id}')`,
+          "secondary event-row",
+        ),
+      )
+      .join("")}</div></details>`;
 }
 
 function occOpts(includeAutomatic = true, includePlan = () => true) {
@@ -266,6 +354,7 @@ const navigationTabs = [
   [
     "Greeting cards",
     '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+    "Cards",
   ],
 ];
 
@@ -280,16 +369,16 @@ const navigationParents = {
 
 function render() {
   $("nav").innerHTML = navigationTabs
-    .map(([label, icon]) => {
+    .map(([label, icon, caption = label]) => {
       const current =
         page === label
           ? "page"
           : navigationParents[page] === label
             ? "location"
             : "";
-      return `<button type="button" ${current ? `aria-current="${current}"` : ""} onclick="go('${label}')">
+      return `<button type="button" ${caption !== label ? `aria-label="${label}"` : ""} ${current ? `aria-current="${current}"` : ""} onclick="go('${label}')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icon}</svg>
-        <span>${label}</span>
+        <span>${caption}</span>
       </button>`;
     })
     .join("");
@@ -322,8 +411,11 @@ function render() {
     )();
 }
 function home() {
-  const totals = spendingTotals([...S.gifts, ...S.greetings]);
-  return `<h2>Your gifting space</h2><div class="grid">${[
+  return `<h2>Your gifting space</h2>${panel(
+    `<h3>Forthcoming occasions</h3><div class="event-actions">
+      ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
+      ${btn("Calendar", "go('Calendar')")}</div>`,
+  )}<div class="grid">${[
     ["People", S.people.length, "#c8dcc4"],
     ["Gifts", S.gifts.length, "#cddfef"],
     ["Greeting cards", S.greetings.length, "#eecbd8"],
@@ -338,13 +430,7 @@ function home() {
         `<button class="tile" style="--tile-colour:${c}" onclick="go('${n}')">
           <span class="tile-value">${v}</span><span>${n}</span></button>`,
     )
-    .join(
-      "",
-    )}</div>${panel(`<h3>Spending overview</h3>${spendingMetrics(totals)}`)}${panel(
-    `<h3>Upcoming dates</h3><div class="event-actions">
-      ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
-      ${btn("Calendar", "go('Calendar')")}</div>`,
-  )}`;
+    .join("")}</div>`;
 }
 function people() {
   return (
@@ -713,6 +799,7 @@ function presentsPage() {
         ${opts([["", "Everyone"], ...alphabetical(S.people).map((p) => [p.id, p.name])], giftRecipientFilter)}</select></div>`
         : ""
     }
+    ${giftView === "backlog" ? occasionBacklog() : ""}
     ${
       gifts
         .filter((gift) => giftPhase(gift) === giftView)
@@ -1066,7 +1153,7 @@ function editGift(
       : "") +
       (personEntry && plan ? `<p>${esc(plan.name)}</p>` : "") +
       field("Name / idea", "name", g.name) +
-      `<fieldset id="giftRecipients"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
+      `<fieldset id="giftRecipients" class="gift-recipient-fields"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
       (chooseOccasion
         ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), g.occasion)}`
         : "") +
@@ -1160,24 +1247,16 @@ function deleteGift(id) {
 function dateRows(year = new Date().getFullYear()) {
   const events = automaticOccasions(year);
   const rows = S.occasions
-    .filter((o) => o.date)
-    .flatMap((o) => {
-      const date = o.recurring ? annualDate(o.date, year) : o.date;
-      // Calendar-derived occasions have a separate gift plan for each year.
-      if (
-        date !== o.date &&
-        events.some(
-          (event) =>
-            event.date === date && occasionRefersToAutomaticEvent(o, event),
-        )
-      )
-        return [];
-      return [{ name: o.name, date, occasionId: o.id }];
-    });
+    .filter((plan) => plan.date)
+    .map((plan) => ({
+      name: plan.name,
+      date: plan.date,
+      occasionId: plan.id,
+    }));
   for (const event of events) {
     if (existingAutomaticPlan(event)) continue;
     rows.push({
-      name: event.field ? event.name : "Christmas",
+      name: event.field || event.templateId ? event.name : "Christmas",
       date: event.date,
       occasionId: event.id,
       personId: event.recipients[0],
@@ -1197,22 +1276,12 @@ function openOccasion(id) {
 function occasionsPage() {
   const now = new Date();
   const today = localCalendarDate(now);
-  const year = now.getFullYear();
-  const plans = [...S.occasions, ...upcomingAutomaticOccasions()].map(
-    (plan) => {
-      if (!plan.recurring || !plan.date || plan.date >= today) return plan;
-      const thisYear = annualDate(plan.date, year);
-      return {
-        ...plan,
-        date: thisYear < today ? annualDate(plan.date, year + 1) : thisYear,
-      };
-    },
-  );
+  const plans = [...S.occasions, ...upcomingAutomaticOccasions(now)];
   const upcoming = plans
-    .filter((plan) => !plan.date || plan.date >= today)
+    .filter((plan) => !isArchivedOccasion(plan, today))
     .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   const past = plans
-    .filter((plan) => plan.date && plan.date < today)
+    .filter((plan) => isArchivedOccasion(plan, today))
     .sort((a, b) => b.date.localeCompare(a.date));
   const cards = (items) =>
     items
@@ -1225,7 +1294,7 @@ function occasionsPage() {
       .join("");
   return `<h2>Occasions</h2>${btn("+ Occasion", "editOcc()")}
     ${upcoming.length ? cards(upcoming) : "<p>No upcoming occasions.</p>"}
-    ${past.length ? `<details class="panel"><summary>Past occasions · ${past.length}</summary>${cards(past)}</details>` : ""}`;
+    ${past.length ? `<details class="panel"><summary>Archived occasions · ${past.length}</summary>${cards(past)}</details>` : ""}`;
 }
 
 function occasionPlan() {

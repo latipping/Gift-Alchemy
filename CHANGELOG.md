@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Shortens the Greeting cards navigation label to Cards.
+
+- Archives occasions one calendar month after their date and offers fresh annual plans in the occasion backlog.
+
+- Shows forthcoming occasions first on Home, with shortcuts underneath and spending totals in Spending.
+
+- Adds space between the gift name and recipients and between the photo and Remove photo.
+
 - Adds room around Discover and deck browser controls, and keeps scrolled-to buttons clear of the floating navigation.
 
 - Opens Gifts on Occasion plans by default. Saved ideas are available under Backlog.

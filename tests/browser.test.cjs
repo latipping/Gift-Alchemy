@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v55", "shell-browser-test-update"),
+          body.toString().replace("shell-v59", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -822,6 +822,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     };
     await page.locator("#giftPhotoInput").setInputFiles(syntheticPhoto);
     await page.getByText("Photo ready to save.").waitFor();
+    const giftFormGap = (selector, following) =>
+      page
+        .locator("#modal")
+        .evaluate(
+          (dialog, { selector, following }) =>
+            dialog.querySelector(following).getBoundingClientRect().top -
+            dialog.querySelector(selector).getBoundingClientRect().bottom,
+          { selector, following },
+        );
+    assert.ok(
+      (await giftFormGap("#purchaseName", ".gift-recipient-fields")) >= 16,
+    );
+    assert.ok(
+      (await giftFormGap("#giftPhotoPreview", "#removeGiftPhoto")) >= 8,
+    );
     await page.locator("dialog [name=recipient]").first().check();
     await modalBtn("Save");
     const purchase = (await snapshot()).gifts.find(
@@ -868,6 +883,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.equal(
       await page.locator("#giftPhotoPreview").getAttribute("src"),
       purchase.photo,
+    );
+    assert.ok((await giftFormGap("#name", ".gift-recipient-fields")) >= 16);
+    assert.ok(
+      (await giftFormGap("#giftPhotoPreview", "#removeGiftPhoto")) >= 8,
     );
     await modalBtn("Remove photo");
     await modalBtn("Save");
@@ -1512,11 +1531,16 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       { giftId, christmas },
     );
     await nav("Home");
-    const homeMetrics = page.locator(".spending-metrics");
-    assert.deepEqual(await homeMetrics.locator("dd").allTextContents(), [
-      "£42.00",
-      "£18.00",
-    ]);
+    assert.equal(await page.locator("main .spending-metrics").count(), 0);
+    const homeLayout = await page.locator("main").evaluate((main) => {
+      const occasions = main.querySelector(".event-actions").closest(".panel");
+      const shortcuts = main.querySelector(".grid");
+      return (
+        occasions.getBoundingClientRect().bottom <
+        shortcuts.getBoundingClientRect().top
+      );
+    });
+    assert.equal(homeLayout, true);
     await page.getByRole("button", { name: /Spending/ }).click();
     const spendingPanels = page
       .locator("main .panel")
@@ -1563,6 +1587,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     const floatingBar = page.getByRole("navigation", {
       name: "Main navigation",
     });
+    const cardsTab = floatingBar.getByRole("button", {
+      name: "Greeting cards",
+      exact: true,
+    });
+    assert.equal(await cardsTab.innerText(), "Cards");
     const navigation = await floatingBar.evaluate((nav) => {
       const visibleBottom = visualViewport.height + visualViewport.offsetTop;
       const bounds = nav.getBoundingClientRect();
@@ -2203,7 +2232,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.12", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.13", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
@@ -2242,10 +2271,75 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .click();
     await page.getByText("Already added this year", { exact: true }).waitFor();
 
+    await page.clock.setFixedTime(new Date(2028, 0, 24, 12));
+    await btn("All occasions");
+    await page
+      .getByRole("heading", { name: "Christmas 2027", exact: true })
+      .waitFor();
+    await nav("Gifts");
+    await page.getByRole("button", { name: /^Backlog/ }).click();
+    const futurePlans = page.locator("details").filter({
+      has: page.locator("summary").filter({ hasText: /^Occasion backlog/ }),
+    });
+    assert.equal(await futurePlans.getByText(/Christmas 2028/).count(), 0);
+    await page.clock.setFixedTime(new Date(2028, 0, 25, 12));
+    await nav("Home");
+    await nav("Gifts");
+    await futurePlans.locator("summary").click();
+    await futurePlans.getByRole("button", { name: /Christmas 2028/ }).click();
+    await page
+      .getByRole("heading", { name: "Christmas 2028", exact: true })
+      .waitFor();
+    const futureChristmas = (await snapshot()).occasions.find(
+      (plan) => plan.name === "Christmas 2028",
+    );
+    assert.equal(futureChristmas.date, "2028-12-25");
+    assert.deepEqual(
+      futureChristmas.recipients,
+      (await snapshot()).occasions.find(
+        (plan) => plan.name === "Christmas 2027",
+      ).recipients,
+    );
+    assert.equal(
+      (await snapshot()).gifts.some(
+        (gift) => gift.occasion === futureChristmas.id,
+      ),
+      false,
+    );
+    const customRenewal = await page.evaluate(() => {
+      const original = {
+        id: "custom-annual-fixture",
+        name: "Annual get-together",
+        date: "2027-01-31",
+        recurring: true,
+        recipients: [],
+      };
+      S.occasions.push(original);
+      const renewal = automaticOccasion("annual:2028:custom-annual-fixture");
+      const next = resolveOccasion(renewal.id);
+      const result = {
+        staysOpen: !isArchivedOccasion(original, "2027-02-27"),
+        archives: isArchivedOccasion(original, "2027-02-28"),
+        copiedDate: S.occasions.find((plan) => plan.id === next).date,
+        sameIdOnRepeat: resolveOccasion(renewal.id) === next,
+        originalDate: original.date,
+      };
+      S.occasions = S.occasions.filter(
+        (plan) => plan.id !== original.id && plan.id !== next,
+      );
+      return result;
+    });
+    assert.deepEqual(customRenewal, {
+      staysOpen: true,
+      archives: true,
+      copiedDate: "2028-01-31",
+      sameIdOnRepeat: true,
+      originalDate: "2027-01-31",
+    });
     await page.clock.setFixedTime(new Date(2028, 11, 1, 12));
     await btn("All occasions");
     const pastOccasions = page.locator("details").filter({
-      has: page.locator("summary").filter({ hasText: /^Past occasions/ }),
+      has: page.locator("summary").filter({ hasText: /^Archived occasions/ }),
     });
     const pastChristmas = pastOccasions.getByRole("heading", {
       name: "Christmas 2027",
