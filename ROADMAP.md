@@ -14,7 +14,7 @@ The GitHub base contained a README only. The attached prototype supplied the app
 
 | Area | Prototype | First release and remaining work |
 | --- | --- | --- |
-| PWA | Single HTML file, SVG manifest icon, HTTPS-only worker registration and no cache cleanup | Separate runtime files, PNG icons, scoped precache, reload notice and offline test. Verify an installed app on iPhone. |
+| PWA | Single HTML file, SVG manifest icon, HTTPS-only worker registration and no cache cleanup | Separate runtime files, PNG icons, scoped precache, reload notice, floating navigation with safe-area spacing and an offline test. Verify an installed app on iPhone. |
 | Profiles and groups | Create/edit forms, named groups, generic notes, birth year required by date control | Profile deletion and export, yearless dates and separate notes for wants and constraints. Add age display, photo/attachment persistence, temporary discovery groups and richer profile fields. |
 | Sorting | Buttons, touch events, preference pairs and temporary undo. Quick truncated to 25 and Intelligent had no seed hierarchy to use. | Saved rounds and undo, touch and pointer handling, distinct unknown, parent-aware prioritisation and occasion notes. Intelligent reprioritises remaining cards as answers change, using parent choices and word matches with positive interests. |
 | Decks and brainstorming | Deck/card editing, owner, parent, lock and random draw. No working group draw rules or saved combinations. | Deck formats, search, additive defaults, manual selection, optional decks, group-aware draws and saved combinations. Group matching uses ratings and an experience keyword heuristic. Add richer combination management and review of individual exclusions. |

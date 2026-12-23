@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v41", "shell-browser-test-update"),
+          body.toString().replace("shell-v42", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1218,25 +1218,53 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.evaluate(() => window.scrollTo(0, 800));
     await page.waitForFunction(() => window.scrollY >= 790);
-    const navigation = await page.locator("nav").evaluate((nav) => {
+    const floatingBar = page.getByRole("navigation", {
+      name: "Main navigation",
+    });
+    const navigation = await floatingBar.evaluate((nav) => {
       const visibleBottom = visualViewport.height + visualViewport.offsetTop;
+      const bounds = nav.getBoundingClientRect();
       return {
-        pinned:
-          Math.abs(nav.getBoundingClientRect().bottom - visibleBottom) <= 1,
+        bottomGap: Math.round(visibleBottom - bounds.bottom),
+        sideGaps: [bounds.left, innerWidth - bounds.right],
         iconsVisible: [...nav.querySelectorAll(".nav-icon")].filter((icon) =>
           icon.checkVisibility(),
         ).length,
+        tapTargetsFit: [...nav.querySelectorAll("button")].every((button) => {
+          const tap = button.getBoundingClientRect();
+          return tap.width >= 44 && tap.height >= 44;
+        }),
         topToolsScrolledAway:
           document.querySelector(".gift-toolbar").getBoundingClientRect()
             .bottom < 0,
       };
     });
     assert.deepEqual(navigation, {
-      pinned: true,
+      bottomGap: 12,
+      sideGaps: [10, 10],
       iconsVisible: 5,
+      tapTargetsFit: true,
       topToolsScrolledAway: true,
     });
-    const viewportAdjusted = await page.locator("nav").evaluate((nav) => {
+    assert.equal(
+      await floatingBar
+        .getByRole("button", { name: "Presents", exact: true })
+        .getAttribute("aria-current"),
+      "page",
+    );
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    assert.equal(
+      await floatingBar.evaluate(
+        (nav) =>
+          [...document.querySelectorAll("main .gift-card")]
+            .at(-1)
+            .getBoundingClientRect().bottom < nav.getBoundingClientRect().top,
+      ),
+      true,
+    );
+    const viewportAdjusted = await floatingBar.evaluate((nav) => {
       const viewport = window.visualViewport;
       const reducedHeight = viewport.height - 46;
       try {
@@ -1246,17 +1274,23 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         });
         viewport.dispatchEvent(new Event("resize"));
         return (
-          Math.abs(
-            nav.getBoundingClientRect().bottom -
-              (reducedHeight + viewport.offsetTop),
-          ) <= 1
+          viewport.offsetTop +
+          reducedHeight -
+          nav.getBoundingClientRect().bottom
         );
       } finally {
         delete viewport.height;
         viewport.dispatchEvent(new Event("resize"));
       }
     });
-    assert.equal(viewportAdjusted, true);
+    assert.ok(Math.abs(viewportAdjusted - navigation.bottomGap) <= 1);
+    await page.setViewportSize({ width: 900, height: 700 });
+    const wideBar = await floatingBar.evaluate((nav) => {
+      const { left, width, right } = nav.getBoundingClientRect();
+      return { width, centred: Math.abs(left - (innerWidth - right)) <= 1 };
+    });
+    assert.deepEqual(wideBar, { width: 440, centred: true });
+    await page.setViewportSize({ width: 320, height: 700 });
     await page
       .locator("nav")
       .getByRole("button", { name: "People", exact: true })
@@ -1801,7 +1835,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.2", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.3", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
