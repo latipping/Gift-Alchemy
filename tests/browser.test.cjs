@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v57", "shell-browser-test-update"),
+          body.toString().replace("shell-v58", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -2266,10 +2266,75 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .click();
     await page.getByText("Already added this year", { exact: true }).waitFor();
 
+    await page.clock.setFixedTime(new Date(2028, 0, 24, 12));
+    await btn("All occasions");
+    await page
+      .getByRole("heading", { name: "Christmas 2027", exact: true })
+      .waitFor();
+    await nav("Gifts");
+    await page.getByRole("button", { name: /^Backlog/ }).click();
+    const futurePlans = page.locator("details").filter({
+      has: page.locator("summary").filter({ hasText: /^Occasion backlog/ }),
+    });
+    assert.equal(await futurePlans.getByText(/Christmas 2028/).count(), 0);
+    await page.clock.setFixedTime(new Date(2028, 0, 25, 12));
+    await nav("Home");
+    await nav("Gifts");
+    await futurePlans.locator("summary").click();
+    await futurePlans.getByRole("button", { name: /Christmas 2028/ }).click();
+    await page
+      .getByRole("heading", { name: "Christmas 2028", exact: true })
+      .waitFor();
+    const futureChristmas = (await snapshot()).occasions.find(
+      (plan) => plan.name === "Christmas 2028",
+    );
+    assert.equal(futureChristmas.date, "2028-12-25");
+    assert.deepEqual(
+      futureChristmas.recipients,
+      (await snapshot()).occasions.find(
+        (plan) => plan.name === "Christmas 2027",
+      ).recipients,
+    );
+    assert.equal(
+      (await snapshot()).gifts.some(
+        (gift) => gift.occasion === futureChristmas.id,
+      ),
+      false,
+    );
+    const customRenewal = await page.evaluate(() => {
+      const original = {
+        id: "custom-annual-fixture",
+        name: "Annual get-together",
+        date: "2027-01-31",
+        recurring: true,
+        recipients: [],
+      };
+      S.occasions.push(original);
+      const renewal = automaticOccasion("annual:2028:custom-annual-fixture");
+      const next = resolveOccasion(renewal.id);
+      const result = {
+        staysOpen: !isArchivedOccasion(original, "2027-02-27"),
+        archives: isArchivedOccasion(original, "2027-02-28"),
+        copiedDate: S.occasions.find((plan) => plan.id === next).date,
+        sameIdOnRepeat: resolveOccasion(renewal.id) === next,
+        originalDate: original.date,
+      };
+      S.occasions = S.occasions.filter(
+        (plan) => plan.id !== original.id && plan.id !== next,
+      );
+      return result;
+    });
+    assert.deepEqual(customRenewal, {
+      staysOpen: true,
+      archives: true,
+      copiedDate: "2028-01-31",
+      sameIdOnRepeat: true,
+      originalDate: "2027-01-31",
+    });
     await page.clock.setFixedTime(new Date(2028, 11, 1, 12));
     await btn("All occasions");
     const pastOccasions = page.locator("details").filter({
-      has: page.locator("summary").filter({ hasText: /^Past occasions/ }),
+      has: page.locator("summary").filter({ hasText: /^Archived occasions/ }),
     });
     const pastChristmas = pastOccasions.getByRole("heading", {
       name: "Christmas 2027",

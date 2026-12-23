@@ -666,6 +666,9 @@ summary {
   }
 }
 
+details[open] > summary + .event-actions {
+  margin-top: var(--control-gap);
+}
 .event-actions {
   display: grid;
   justify-items: start;
