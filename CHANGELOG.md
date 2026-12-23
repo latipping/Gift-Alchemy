@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds consistent spacing between Settings actions, including when they wrap onto another line.
+
 - Keeps + Gift and Scan barcode side by side when recipient details wrap on narrow screens.
 
 - Hides dated past occasions under a collapsed Past occasions section.

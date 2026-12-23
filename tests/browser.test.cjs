@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v46", "shell-browser-test-update"),
+          body.toString().replace("shell-v47", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1422,6 +1422,42 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await modalBtn("Save");
     await page.getByRole("heading", { name: "Bought · 1" }).waitFor();
     await btn("Settings");
+    let wrappedBackupActions = false;
+    for (const width of [320, 375, 850]) {
+      await page.setViewportSize({ width, height: 812 });
+      const gaps = await page.locator("main").evaluate((main) => {
+        const expected = parseFloat(
+          getComputedStyle(main).getPropertyValue("--control-gap"),
+        );
+        const groups = ["Export backup", "Manage decks"].map(
+          (name) =>
+            [...main.querySelectorAll("button")].find(
+              (button) => button.textContent === name,
+            ).parentElement,
+        );
+        return groups.map((group) => {
+          const buttons = [...group.querySelectorAll("button")].map((button) =>
+            button.getBoundingClientRect(),
+          );
+          const wraps = buttons.some(
+            (button, i) => i > 0 && button.top > buttons[i - 1].top,
+          );
+          const spaced = buttons.slice(1).every((button, i) => {
+            const previous = buttons[i];
+            const gap =
+              button.top === previous.top
+                ? button.left - previous.right
+                : button.top - previous.bottom;
+            return gap >= expected - 0.5;
+          });
+          return { wraps, spaced };
+        });
+      });
+      assert.ok(gaps.every(({ spaced }) => spaced));
+      wrappedBackupActions ||= gaps[0].wraps;
+    }
+    assert.equal(wrappedBackupActions, true);
+    await page.setViewportSize({ width: 375, height: 812 });
     await btn("Manage decks");
     await btn("Restore defaults");
     assert.equal(
@@ -1921,7 +1957,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.7", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.8", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
