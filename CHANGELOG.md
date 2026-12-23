@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Opens the gift recipient filter from a gear that matches Settings.
+
 - Centres the collapsed Deck progress heading in a shallower panel.
 
 - Moves forthcoming occasions beneath the Home shortcuts and collapses the list by default.

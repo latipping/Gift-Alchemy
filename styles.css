@@ -51,7 +51,7 @@ header h1 {
   color: var(--accent);
   font-size: 1.25rem;
 }
-header svg {
+.icon-button svg {
   display: block;
   width: 20px;
   height: 20px;
@@ -899,6 +899,13 @@ details .profile-card-group {
   padding: 3px 8px;
 }
 
+.gift-heading {
+  justify-content: space-between;
+}
+.gift-heading .icon-button.is-filtered {
+  background: var(--accent);
+  color: white;
+}
 .gift-toolbar,
 .gift-views {
   display: grid;
