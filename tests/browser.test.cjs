@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v48", "shell-browser-test-update"),
+          body.toString().replace("shell-v49", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1195,8 +1195,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .click();
     await modalBtn("Delete");
     await page.locator("#giftRecipientFilter").selectOption("");
-    await btn("+ Save idea");
+    await btn("+ Add gift");
     await fill("name", "Draft test gift");
+    await page.locator("#giftOccasion").selectOption(christmas);
+    assert.equal(await page.locator("#status").inputValue(), "Shortlisted");
+    await page.locator(".gift-entry-details summary").click();
     await fill("notes", "Synthetic draft note");
     await modalBtn("Scan barcode");
     assert.equal(
@@ -1207,18 +1210,53 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       await page.locator("#purchaseNotes").inputValue(),
       "Synthetic draft note",
     );
+    assert.equal(await page.locator("#purchaseOccasion").count(), 0);
     await modalBtn("Cancel");
-    await btn("+ Save idea");
-    await fill("name", "Already given test gift");
-    await page.locator("[name=recipient]").first().check();
+
+    await btn("+ Add gift");
+    await fill("name", "Ordered without an occasion");
+    assert.equal(await page.locator("#giftOccasion").inputValue(), "");
+    await page.locator("#status").selectOption("Ordered / making");
     await modalBtn("Save");
+    const unassigned = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Ordered without an occasion",
+    );
+    assert.deepEqual(
+      [unassigned.occasion, unassigned.status, unassigned.method],
+      ["", "Ordered / making", "Buy"],
+    );
     await page
-      .locator(".panel")
-      .filter({ hasText: "Already given test gift" })
+      .locator(".gift-card")
+      .filter({ hasText: unassigned.name })
       .getByRole("button", { name: "Edit", exact: true })
       .click();
+    await modalBtn("Delete");
+
+    await btn("+ Add gift");
+    await fill("name", "Already given test gift");
+    await page.locator("[name=recipient]").first().check();
+    await page.locator("#giftOccasion").selectOption(christmas);
     await page.locator("#status").selectOption("Given");
+    await page.locator(".gift-entry-details summary").click();
+    await page.locator("#method").selectOption("Buy");
+    await fill("actual", "15.50");
+    await page
+      .getByLabel("Shop", { exact: true })
+      .selectOption({ label: "Example shop" });
     await modalBtn("Save");
+    const givenPurchase = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Already given test gift",
+    );
+    assert.deepEqual(
+      [
+        givenPurchase.occasion,
+        givenPurchase.status,
+        givenPurchase.method,
+        givenPurchase.actual,
+        givenPurchase.supplier,
+      ],
+      [christmas, "Given", "Buy", "15.50", "Example shop"],
+    );
     await nav("Home");
     await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
     await page
@@ -1473,16 +1511,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     let wrappedBackupActions = false;
     for (const width of [320, 375, 850]) {
       await page.setViewportSize({ width, height: 812 });
-      const backupActions = page
-        .locator(".row")
-        .filter({
-          has: page.getByRole("button", { name: "Export backup", exact: true }),
-        });
-      const toolsActions = page
-        .locator(".row")
-        .filter({
-          has: page.getByRole("button", { name: "Manage decks", exact: true }),
-        });
+      const backupActions = page.locator(".row").filter({
+        has: page.getByRole("button", { name: "Export backup", exact: true }),
+      });
+      const toolsActions = page.locator(".row").filter({
+        has: page.getByRole("button", { name: "Manage decks", exact: true }),
+      });
       const backupGaps = await controlGaps(backupActions);
       assert.ok(backupGaps.spaced);
       assert.ok((await controlGaps(toolsActions)).spaced);

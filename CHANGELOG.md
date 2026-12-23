@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds one entry form in Gifts for ideas, plans and purchases, with optional occasions and lifecycle stages.
+
 - Uses consistent gaps for navigation, calendar, card sorting and other action groups.
 
 - Adds consistent spacing between Settings actions, including when they wrap onto another line.
