@@ -320,7 +320,7 @@ function recordPurchase(
   occasionId = "",
   recipientId = "",
   draft = {},
-  afterSave = render,
+  afterSave = renderAfterGiftSave,
 ) {
   const occasion =
     S.occasions.find((item) => item.id === occasionId) ??

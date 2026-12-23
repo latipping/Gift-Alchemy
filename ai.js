@@ -600,7 +600,7 @@ function rejectIdea(index) {
 
 function saveIdea(index) {
   const idea = ideas[index];
-  editGift(null, idea, "", "", () => dismissIdea(idea));
+  editGift(null, idea, { afterSave: () => dismissIdea(idea) });
 }
 
 function dismissIdea(idea) {

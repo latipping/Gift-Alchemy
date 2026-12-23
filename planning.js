@@ -50,15 +50,20 @@ function openCalendarEvent(row) {
   go("Event people");
 }
 
+function eventOccasionId(row) {
+  const id = row.occasionId;
+  const automatic = id && automaticOccasion(id);
+  return (automatic && existingAutomaticPlan(automatic)?.id) || id;
+}
+
 function eventRecipients(row) {
   const ids = new Set([row.personId]);
   const records = [...S.gifts, ...S.greetings];
-  if (row.occasionId) {
-    const plan = S.occasions.find((item) => item.id === row.occasionId);
+  const planId = eventOccasionId(row);
+  if (planId) {
+    const plan = S.occasions.find((item) => item.id === planId);
     for (const id of plan?.recipients ?? []) ids.add(id);
-    for (const record of records.filter(
-      (item) => item.occasion === row.occasionId,
-    )) {
+    for (const record of records.filter((item) => item.occasion === planId)) {
       for (const id of record.recipients) ids.add(id);
     }
   }
@@ -109,15 +114,16 @@ function eventPersonGifts() {
   const gifts = S.gifts.filter((gift) =>
     gift.recipients.includes(eventPersonId),
   );
+  const planId = eventOccasionId(selectedEvent);
   const isEventGift = (gift) =>
-    gift.id === selectedEvent.recordId ||
-    (selectedEvent.occasionId && gift.occasion === selectedEvent.occasionId);
+    gift.id === selectedEvent.recordId || (planId && gift.occasion === planId);
   const linked = gifts.filter(isEventGift);
   const other = gifts.filter((gift) => !isEventGift(gift));
   const show = (list) => list.map((gift) => giftCard(gift)).join("");
   return `${btn(giftBackPage === "Event people" ? "Back to event" : "Back to occasion plan", "go(giftBackPage)", "secondary")}
     <h2>Gifts for ${esc(profile?.name ?? "this person")}</h2>
-    ${profile ? `<div class="row">${scanGiftButton(selectedEvent.occasionId, profile.id)}</div>` : ""}
+    ${planId ? `<p>${esc(selectedEvent.name)}</p>` : ""}
+    ${profile ? personGiftActions(profile.id, planId) : ""}
     ${linked.length ? `<h3>For this event</h3>${show(linked)}` : ""}
     ${other.length ? `<h3>${linked.length ? "Other gifts" : "All statuses"}</h3>${show(other)}` : ""}
     ${gifts.length ? "" : "<p>No gifts recorded for this person yet.</p>"}`;

@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v40", "shell-browser-test-update"),
+          body.toString().replace("shell-v41", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -269,6 +269,46 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await profileProgress
       .getByText("1/6 decks complete", { exact: true })
       .waitFor();
+    await btn("+ Present");
+    assert.equal(
+      await page.getByLabel("Legacy Example", { exact: true }).isChecked(),
+      true,
+    );
+    assert.equal(await page.locator("#giftOccasion").inputValue(), "");
+    const christmasOption = page
+      .locator("#giftOccasion option")
+      .filter({ hasText: /^Christmas/ })
+      .first();
+    await page
+      .locator("#giftOccasion")
+      .selectOption(await christmasOption.getAttribute("value"));
+    assert.equal(await page.locator("#status").inputValue(), "Shortlisted");
+    await page.locator("#giftOccasion").selectOption("");
+    assert.equal(await page.locator("#status").inputValue(), "Idea");
+    await fill("name", "Profile backlog fixture");
+    await modalBtn("Save");
+    const profileGift = page.getByRole("heading", {
+      name: "Profile backlog fixture",
+    });
+    await profileGift.waitFor();
+    assert.equal(
+      await profileGift.evaluate(
+        (heading) =>
+          heading === document.activeElement && heading.closest("details").open,
+      ),
+      true,
+    );
+    const backlogGift = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Profile backlog fixture",
+    );
+    assert.equal(backlogGift.occasion, "");
+    assert.equal(backlogGift.status, "Idea");
+    await page
+      .locator(".gift-card")
+      .filter({ has: profileGift })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete");
     await btn("Scan barcode");
     assert.equal(
       await page.getByLabel("Legacy Example", { exact: true }).isChecked(),
@@ -1054,6 +1094,43 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page
       .getByRole("heading", { name: "Gifts for Jamie Example" })
       .waitFor();
+    await btn("+ Present");
+    assert.equal(
+      await page.getByLabel("Jamie Example", { exact: true }).isChecked(),
+      true,
+    );
+    assert.equal(
+      await page.getByLabel("Alex Example", { exact: true }).isChecked(),
+      false,
+    );
+    assert.equal(await page.locator("#giftOccasion").count(), 0);
+    assert.equal(await page.locator("#status").inputValue(), "Shortlisted");
+    await fill("name", "Manually added Christmas gift");
+    await page.locator("#status").selectOption("Wrapped");
+    await page.locator(".gift-entry-details summary").click();
+    await fill("actual", "12.50");
+    await modalBtn("Save");
+    const manualGift = await snapshot().then((state) =>
+      state.gifts.find((gift) => gift.name === "Manually added Christmas gift"),
+    );
+    assert.deepEqual(
+      [
+        manualGift.recipients,
+        manualGift.occasion,
+        manualGift.status,
+        manualGift.actual,
+      ],
+      [[initial.people[1].id], christmas, "Wrapped", "12.50"],
+    );
+    await page
+      .getByRole("heading", { name: "Manually added Christmas gift" })
+      .waitFor();
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Manually added Christmas gift" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete");
     await btn("Scan barcode");
     assert.equal(
       await page.getByLabel("Jamie Example", { exact: true }).isChecked(),
@@ -1085,6 +1162,42 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .click();
     await btn("Alex Example");
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await btn("Back to event");
+    await btn("Back to Calendar");
+    await page
+      .getByRole("button", { name: /Jamie Example · Birthday/ })
+      .first()
+      .click();
+    await btn("Jamie Example");
+    await btn("+ Present");
+    await modalBtn("Cancel");
+    assert.equal(
+      (await snapshot()).occasions.some(
+        (item) => item.name === "Jamie Example · Birthday",
+      ),
+      false,
+    );
+    await btn("+ Present");
+    await fill("name", "Birthday present fixture");
+    await modalBtn("Save");
+    const birthdayState = await snapshot();
+    const birthdayPlan = birthdayState.occasions.find(
+      (item) => item.name === "Jamie Example · Birthday",
+    );
+    assert.ok(birthdayPlan);
+    assert.equal(
+      birthdayState.gifts.find(
+        (gift) => gift.name === "Birthday present fixture",
+      ).occasion,
+      birthdayPlan.id,
+    );
+    await page.getByRole("heading", { name: "For this event" }).waitFor();
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Birthday present fixture" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete");
     await nav("Home");
     await page.getByRole("button", { name: /Spending/ }).click();
     assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
@@ -1688,7 +1801,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.1", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.2", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
