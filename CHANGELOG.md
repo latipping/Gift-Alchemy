@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds direct barcode scanning wherever you add a present, with recipient and occasion prefilled where selected.
+
 - Collapses Sort cards and Creative combinations by default in Discover.
 
 - Replaces the Discover deck dropdown with expandable deck progress and direct access to each round.

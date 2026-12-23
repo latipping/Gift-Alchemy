@@ -751,6 +751,9 @@ details .profile-card-group {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--control-gap);
 }
+.gift-toolbar {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .gift-toolbar button,
 .gift-views button {
   padding: 7px 4px;
@@ -817,6 +820,10 @@ details .profile-card-group {
 }
 .occasion-recipients li > div {
   min-width: 0;
+}
+.occasion-recipients li > .row {
+  justify-content: flex-end;
+  margin: 0;
 }
 .occasion-recipients small {
   display: block;

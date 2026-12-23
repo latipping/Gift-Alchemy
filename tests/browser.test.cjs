@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v37", "shell-browser-test-update"),
+          body.toString().replace("shell-v38", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -269,6 +269,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await profileProgress
       .getByText("1/6 decks complete", { exact: true })
       .waitFor();
+    await btn("Scan barcode");
+    assert.equal(
+      await page.getByLabel("Alex Example", { exact: true }).isChecked(),
+      true,
+    );
+    await modalBtn("Cancel");
     await btn("Back to People");
     await btn("Deck progress");
     await page.getByRole("heading", { name: "Across 2 people" }).waitFor();
@@ -517,7 +523,33 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.getByRole("heading", { name: "Shortlisted · 1" }).waitFor();
     await btn("Edit");
     await modalBtn("Delete");
-    await btn("Scan bought gift");
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.cameraRequests = (window.cameraRequests ?? 0) + 1;
+        throw new DOMException("Synthetic camera denial", "NotAllowedError");
+      };
+    });
+    const jamieRow = page
+      .locator(".occasion-recipients li")
+      .filter({ hasText: "Jamie Example" });
+    await jamieRow
+      .getByRole("button", { name: "Scan barcode", exact: true })
+      .click();
+    assert.equal(
+      await page.getByLabel("Jamie Example", { exact: true }).isChecked(),
+      true,
+    );
+    await page
+      .getByText(
+        "Camera unavailable. You can enter the barcode number manually.",
+      )
+      .waitFor();
+    assert.equal(await page.evaluate(() => window.cameraRequests), 1);
+    await modalBtn("Cancel");
+    await page
+      .getByRole("button", { name: "Scan barcode", exact: true })
+      .first()
+      .click();
     await page.getByRole("heading", { name: "Record a bought gift" }).waitFor();
     const decoded = await page.evaluate(() => {
       const code = "4006381333931";
@@ -868,6 +900,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     assert.deepEqual((await combo()).d0, drawn.d0);
     await btn("Save combination");
     await modalBtn("Save");
+    await btn("Scan barcode");
+    assert.equal(
+      await page.locator("dialog [name=recipient]:checked").count(),
+      2,
+    );
+    await modalBtn("Cancel");
     await btn("Save my idea");
     await fill("name", "Joint example gift");
     assert.equal(await page.locator("dialog #occ").count(), 0);
@@ -907,6 +945,43 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await nav("Presents");
     await page.getByRole("button", { name: /Gift history/ }).click();
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await page
+      .locator("#giftRecipientFilter")
+      .selectOption(initial.people[0].id);
+    await btn("Scan barcode");
+    assert.equal(
+      await page.getByLabel("Alex Example", { exact: true }).isChecked(),
+      true,
+    );
+    assert.equal(await page.locator("#purchaseOccasion").inputValue(), "");
+    await fill("purchaseName", "Gift without an occasion");
+    await modalBtn("Save");
+    assert.equal(
+      (await snapshot()).gifts.find(
+        (gift) => gift.name === "Gift without an occasion",
+      ).occasion,
+      "",
+    );
+    await page
+      .locator(".gift-card")
+      .filter({ hasText: "Gift without an occasion" })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+    await modalBtn("Delete");
+    await page.locator("#giftRecipientFilter").selectOption("");
+    await btn("+ Save idea");
+    await fill("name", "Draft test gift");
+    await fill("notes", "Synthetic draft note");
+    await modalBtn("Scan barcode");
+    assert.equal(
+      await page.locator("#purchaseName").inputValue(),
+      "Draft test gift",
+    );
+    assert.equal(
+      await page.locator("#purchaseNotes").inputValue(),
+      "Synthetic draft note",
+    );
+    await modalBtn("Cancel");
     await btn("+ Save idea");
     await fill("name", "Already given test gift");
     await page.locator("[name=recipient]").first().check();
@@ -928,6 +1003,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page
       .getByRole("heading", { name: "Gifts for Jamie Example" })
       .waitFor();
+    await btn("Scan barcode");
+    assert.equal(
+      await page.getByLabel("Jamie Example", { exact: true }).isChecked(),
+      true,
+    );
+    assert.equal(await page.locator("#purchaseOccasion").count(), 0);
+    await modalBtn("Cancel");
     await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
     assert.equal(
       await page

@@ -637,7 +637,7 @@ function brainstormPanel() {
     }
     <label class="inline-check"><input type="checkbox" ${state.explore ? "checked" : ""} onchange="configureStudio('explore',this.checked)"> Explore outside their usual preferences</label>
     ${saved.map((entry) => `<p>${esc(entry.name)} ${btn("Load", `loadCombination(${entry.index})`, "secondary")}</p>`).join("")}
-    ${btn("Save my idea", "editGift(null,manualIdea())")}</details>`;
+    <div class="row">${btn("Save my idea", "editGift(null,manualIdea())")}${btn("Scan barcode", "recordPurchase(occasion, '', { recipients: target()?.members ?? [person].filter(Boolean) })", "secondary")}</div></details>`;
 }
 
 function manualIdea() {
