@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v69", "shell-browser-test-update"),
+          body.toString().replace("shell-v70", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1592,7 +1592,19 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .first()
       .click();
     await btn("Alex Example");
-    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await page
+      .getByText("No gifts for this occasion yet.", { exact: true })
+      .waitFor();
+    const otherGifts = page.locator("main details.panel").filter({
+      has: page.locator("summary").filter({ hasText: /^Other gifts/ }),
+    });
+    const christmasGift = otherGifts.getByText("Joint example gift", {
+      exact: true,
+    });
+    await christmasGift.waitFor({ state: "attached" });
+    assert.equal(await christmasGift.isVisible(), false);
+    await otherGifts.locator("summary").click();
+    await christmasGift.waitFor();
     await btn("Back to event");
     await btn("Back to Calendar");
     await page
@@ -1622,6 +1634,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       birthdayPlan.id,
     );
     await page.getByRole("heading", { name: "For this event" }).waitFor();
+    assert.equal(
+      await page.getByText("Joint example gift", { exact: true }).isVisible(),
+      false,
+    );
     await page
       .locator(".gift-card")
       .filter({ hasText: "Birthday gift fixture" })
@@ -2410,7 +2426,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.20", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.21", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
