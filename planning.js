@@ -45,12 +45,14 @@ function calendarEventRow(row) {
 }
 
 function homeOccasionRow(row, records) {
-  const button = calendarEventRow(row);
-  if (!S.occasions.some((plan) => plan.id === row.occasionId)) return button;
-  const totals = spendingTotals(
-    records.filter((record) => record.occasion === row.occasionId),
-  );
-  return `<div class="home-occasion">${button}${spendingMetrics(totals)}</div>`;
+  const totals = S.occasions.some((plan) => plan.id === row.occasionId)
+    ? spendingMetrics(
+        spendingTotals(
+          records.filter((record) => record.occasion === row.occasionId),
+        ),
+      )
+    : "";
+  return `<div class="home-occasion">${calendarEventRow(row)}${totals}</div>`;
 }
 
 function openCalendarEvent(row) {
