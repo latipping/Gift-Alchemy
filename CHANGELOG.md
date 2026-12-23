@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Groups each Home occasion with its spending figures in a single card.
+
 - Shows Spent and Committed beneath each planned occasion on Home.
 
 - Adds consistent section gaps after form fields in occasion, greeting card and deck workflows.

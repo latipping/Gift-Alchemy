@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v68", "shell-browser-test-update"),
+          body.toString().replace("shell-v69", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1672,6 +1672,18 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       "£42.00",
       "£18.00",
     ]);
+    const groupedOccasions = await page
+      .locator("main .event-actions")
+      .evaluate((list) =>
+        [...list.querySelectorAll(".event-row")].every((button) => {
+          const card = button.parentElement;
+          return (
+            card.matches(".home-occasion") &&
+            parseFloat(getComputedStyle(card).borderTopWidth) >= 1
+          );
+        }),
+      );
+    assert.ok(groupedOccasions);
     await page.getByRole("button", { name: /Spending/ }).click();
     const spendingPanels = page
       .locator("main .panel")
@@ -2398,7 +2410,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.19", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.20", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

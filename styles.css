@@ -705,12 +705,29 @@ details[open] > summary + .event-actions {
   gap: var(--control-gap);
 }
 .home-occasion {
-  display: grid;
-  gap: var(--control-gap);
   width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+.home-occasion > .event-row {
+  border-radius: 11px;
+}
+.home-occasion > .event-row:not(:last-child) {
+  border-radius: 11px 11px 0 0;
+}
+.home-occasion .spending-metrics {
+  border-top: 1px solid var(--border);
+  padding: 8px 12px;
 }
 .home-occasion .spending-metrics > div {
-  padding: 6px 10px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.home-occasion .spending-metrics > div + div {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 12px;
 }
 .home-occasion .spending-metrics dd {
   font-size: 1rem;
