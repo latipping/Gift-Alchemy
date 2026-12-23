@@ -149,7 +149,11 @@ function eventPersonGifts() {
     ${profile ? personGiftActions(profile.id, planId) : ""}
     ${linked.length && planId ? `<div class="row">${btn("Move gifts to a stage", `moveGiftStages('${planId}','${eventPersonId}')`, "secondary")}</div>` : ""}
     ${linked.length ? `<h3>For this event</h3>${show(linked)}` : `<p>No gifts for this ${planId ? "occasion" : "event"} yet.</p>`}
-    ${other.length ? `<details class="panel"><summary>Other gifts · ${other.length}</summary>${show(other)}</details>` : ""}`;
+    ${giftLists(other, {
+      backlog: "Gift ideas",
+      proposed: "Other occasion plans",
+      history: "Gift history",
+    })}`;
 }
 
 function printCalendar() {

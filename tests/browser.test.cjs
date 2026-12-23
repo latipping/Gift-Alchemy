@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v70", "shell-browser-test-update"),
+          body.toString().replace("shell-v71", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1595,16 +1595,45 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page
       .getByText("No gifts for this occasion yet.", { exact: true })
       .waitFor();
-    const otherGifts = page.locator("main details.panel").filter({
-      has: page.locator("summary").filter({ hasText: /^Other gifts/ }),
+    await page.evaluate(
+      ({ recipient, christmas }) => {
+        S.gifts.push(
+          {
+            id: "occasion-view-idea",
+            name: "Unassigned idea fixture",
+            recipients: [recipient],
+            occasion: "",
+            status: "Idea",
+          },
+          {
+            id: "occasion-view-plan",
+            name: "Other plan fixture",
+            recipients: [recipient],
+            occasion: christmas,
+            status: "Shortlisted",
+          },
+        );
+        render();
+      },
+      { recipient: initial.people[0].id, christmas },
+    );
+    for (const [label, giftName] of [
+      ["Gift ideas", "Unassigned idea fixture"],
+      ["Other occasion plans", "Other plan fixture"],
+      ["Gift history", "Joint example gift"],
+    ]) {
+      const section = page.locator("main details.panel").filter({
+        has: page.locator("summary").filter({ hasText: label }),
+      });
+      const gift = section.getByText(giftName, { exact: true });
+      await gift.waitFor({ state: "attached" });
+      assert.equal(await gift.isVisible(), false);
+      await section.locator(":scope > summary").click();
+      await gift.waitFor();
+    }
+    await page.evaluate(() => {
+      S.gifts = S.gifts.filter((gift) => !gift.id.startsWith("occasion-view-"));
     });
-    const christmasGift = otherGifts.getByText("Joint example gift", {
-      exact: true,
-    });
-    await christmasGift.waitFor({ state: "attached" });
-    assert.equal(await christmasGift.isVisible(), false);
-    await otherGifts.locator(":scope > summary").click();
-    await christmasGift.waitFor();
     await btn("Back to event");
     await btn("Back to Calendar");
     await page
