@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v59", "shell-browser-test-update"),
+          body.toString().replace("shell-v62", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -112,7 +112,13 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     assert.ok((await controlGaps(page.locator("#nav"))).spaced);
     assert.ok((await controlGaps(page.locator("main .grid"))).spaced);
+    const forthcoming = page
+      .locator("main summary")
+      .filter({ hasText: "Forthcoming occasions" });
+    assert.equal(await page.locator("main .event-actions").isVisible(), false);
+    await forthcoming.click();
     assert.ok((await controlGaps(page.locator("main .event-actions"))).spaced);
+    await forthcoming.click();
     assert.deepEqual(
       await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
       [134, 20, 110, 69, 27],
@@ -288,10 +294,20 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByText("Things they own or would avoid", { exact: true })
       .click();
     await page.getByText("Hard exclusion", { exact: true }).waitFor();
-    await page.getByText("Deck progress", { exact: true }).click();
-    const profileProgress = page
-      .locator("details")
-      .filter({ has: page.getByText("Deck progress", { exact: true }) });
+    const profileProgress = page.locator(".deck-progress-panel");
+    const compact = await profileProgress.evaluate((panel) => {
+      const summary = panel.querySelector("summary");
+      const bounds = panel.getBoundingClientRect();
+      const style = getComputedStyle(summary);
+      return (
+        !panel.open &&
+        bounds.height >= 44 &&
+        bounds.height <= 52 &&
+        style.paddingBlockStart === style.paddingBlockEnd
+      );
+    });
+    assert.equal(compact, true);
+    await profileProgress.locator("summary").click();
     await profileProgress
       .getByText("1/6 decks complete", { exact: true })
       .waitFor();
@@ -1231,6 +1247,14 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByLabel("Shop", { exact: true })
       .selectOption({ label: "Example shop" });
     await modalBtn("Save purchase");
+    await page.getByText("Recipient overview", { exact: true }).click();
+    for (const name of ["Alex Example", "Jamie Example"]) {
+      await page
+        .locator(".occasion-recipients li")
+        .filter({ hasText: name })
+        .getByText("Spent £21.00", { exact: true })
+        .waitFor();
+    }
     assert.equal((await snapshot()).gifts.length, 1);
     assert.deepEqual(
       (await snapshot()).gifts.map((gift) => [
@@ -1426,6 +1450,20 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await fill("name", "Manually added Christmas gift");
     await page.locator("#status").selectOption("Wrapped");
     await page.locator(".gift-entry-details summary").click();
+    await page.setViewportSize({ width: 320, height: 812 });
+    await page.locator("#deadline").fill("2027-12-24");
+    const dateFieldsFit = await page.locator("#modal").evaluate((dialog) => {
+      const cost = dialog.querySelector("#actual").getBoundingClientRect();
+      return (
+        dialog.scrollWidth <= dialog.clientWidth &&
+        ["#deadline", "#delivery"].every((id) => {
+          const field = dialog.querySelector(id).getBoundingClientRect();
+          return field.left === cost.left && field.right < cost.right;
+        })
+      );
+    });
+    assert.equal(dateFieldsFit, true);
+    await page.setViewportSize({ width: 375, height: 812 });
     await fill("actual", "12.50");
     await modalBtn("Save");
     const manualGift = await snapshot().then((state) =>
@@ -1536,8 +1574,8 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       const occasions = main.querySelector(".event-actions").closest(".panel");
       const shortcuts = main.querySelector(".grid");
       return (
-        occasions.getBoundingClientRect().bottom <
-        shortcuts.getBoundingClientRect().top
+        shortcuts.getBoundingClientRect().bottom <
+          occasions.getBoundingClientRect().top && !occasions.open
       );
     });
     assert.equal(homeLayout, true);
@@ -2232,7 +2270,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.13", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.14", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
