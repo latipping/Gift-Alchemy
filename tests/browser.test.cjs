@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v52", "shell-browser-test-update"),
+          body.toString().replace("shell-v53", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1470,10 +1470,54 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByRole("button", { name: "Edit", exact: true })
       .click();
     await modalBtn("Delete");
+    await page.evaluate(
+      ({ giftId, christmas }) => {
+        S.gifts.find((gift) => gift.id === giftId).committed = "40";
+        S.gifts.push({
+          id: "committed-spend-fixture",
+          name: "Awaiting final price",
+          recipients: [],
+          occasion: christmas,
+          status: "Ordered / making",
+          method: "Buy",
+          committed: "18",
+        });
+      },
+      { giftId, christmas },
+    );
     await nav("Home");
+    const homeMetrics = page.locator(".spending-metrics");
+    assert.deepEqual(await homeMetrics.locator("dd").allTextContents(), [
+      "£42.00",
+      "£18.00",
+    ]);
     await page.getByRole("button", { name: /Spending/ }).click();
-    assert.match(await page.locator("main").innerText(), /Actual £42\.00/);
-    assert.match(await page.locator("main").innerText(), /Remaining £58\.00/);
+    const spendingPanels = page
+      .locator("main .panel")
+      .filter({ has: page.locator(".spending-metrics") });
+    assert.deepEqual(
+      await spendingPanels.first().locator("dd").allTextContents(),
+      ["£42.00", "£18.00"],
+    );
+    const christmasMetrics = spendingPanels.filter({
+      has: page.getByRole("heading", { name: "Christmas 2027", exact: true }),
+    });
+    assert.deepEqual(await christmasMetrics.locator("dt").allTextContents(), [
+      "Spent",
+      "Committed",
+      "Budget",
+      "Remaining",
+    ]);
+    assert.deepEqual(await christmasMetrics.locator("dd").allTextContents(), [
+      "£42.00",
+      "£18.00",
+      "£100.00",
+      "£40.00",
+    ]);
+    await page.evaluate((giftId) => {
+      delete S.gifts.find((gift) => gift.id === giftId).committed;
+      S.gifts = S.gifts.filter((gift) => gift.id !== "committed-spend-fixture");
+    }, giftId);
     await page.evaluate(() => {
       S.gifts.push(
         ...Array.from({ length: 12 }, (_, i) => ({
@@ -2123,7 +2167,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.10", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.11", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
