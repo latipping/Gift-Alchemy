@@ -694,7 +694,7 @@ function profileDeckProgress(profile, answers, id = "") {
     .map((deck) => deckProgress(deck, profile, answers))
     .filter((item) => item.total);
   return decks.length
-    ? `<details class="panel deck-progress-panel" id="${esc(id)}"><summary>Deck progress</summary>
+    ? `<details class="panel" id="${esc(id)}"><summary>Deck progress</summary>
     <p class="progress-summary">${progressSummary(decks)}</p>${progressDeckList(profile, decks)}</details>`
     : "";
 }

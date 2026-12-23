@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v64", "shell-browser-test-update"),
+          body.toString().replace("shell-v65", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -104,6 +104,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         ),
       };
     });
+  const compactPanels = (panels) =>
+    panels.evaluateAll((items) =>
+      items.map((panel) => {
+        const summary = panel.querySelector("summary");
+        const height = panel.getBoundingClientRect().height;
+        const style = getComputedStyle(summary);
+        return [
+          summary.textContent.trim(),
+          !panel.open &&
+            height >= 44 &&
+            height <= 52 &&
+            style.paddingBlockStart === style.paddingBlockEnd,
+        ];
+      }),
+    );
   const fill = (id, value) => page.locator("#" + id).fill(value);
   const snapshot = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("giftAlchemyV1")));
@@ -121,6 +136,9 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .locator("main summary")
       .filter({ hasText: "Forthcoming occasions" });
     assert.equal(await page.locator("main .event-actions").isVisible(), false);
+    assert.deepEqual(await compactPanels(page.locator("main details.panel")), [
+      ["Forthcoming occasions", true],
+    ]);
     await forthcoming.click();
     assert.ok((await controlGaps(page.locator("main .event-actions"))).spaced);
     await forthcoming.click();
@@ -299,19 +317,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByText("Things they own or would avoid", { exact: true })
       .click();
     await page.getByText("Hard exclusion", { exact: true }).waitFor();
-    const profileProgress = page.locator(".deck-progress-panel");
-    const compact = await profileProgress.evaluate((panel) => {
-      const summary = panel.querySelector("summary");
-      const bounds = panel.getBoundingClientRect();
-      const style = getComputedStyle(summary);
-      return (
-        !panel.open &&
-        bounds.height >= 44 &&
-        bounds.height <= 52 &&
-        style.paddingBlockStart === style.paddingBlockEnd
-      );
+    const profileProgress = page.locator("details.panel").filter({
+      has: page.locator("summary").filter({ hasText: /^Deck progress$/ }),
     });
-    assert.equal(compact, true);
+    assert.deepEqual(await compactPanels(profileProgress), [
+      ["Deck progress", true],
+    ]);
     await profileProgress.locator("summary").click();
     await profileProgress
       .getByText("1/6 decks complete", { exact: true })
@@ -993,6 +1004,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     const combinations = page.locator("#creativeCombinations");
     assert.equal(await sortPanel.evaluate((panel) => panel.open), false);
     assert.equal(await combinations.evaluate((panel) => panel.open), false);
+    assert.deepEqual(await compactPanels(page.locator("main details.panel")), [
+      ["Deck progress", true],
+      ["Sort cards", true],
+      ["Creative combinations", true],
+      ["AI inspiration", true],
+    ]);
     await sortPanel.locator("summary").click();
     await btn("Start / resume");
     assert.equal(await sortPanel.evaluate((panel) => panel.open), true);
@@ -2308,7 +2325,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.15", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.16", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
