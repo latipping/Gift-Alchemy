@@ -2,6 +2,7 @@
   --control-gap: 8px;
   --section-gap: 16px;
   --touch-target: 44px;
+  --navigation-gap: max(12px, env(safe-area-inset-bottom));
 }
 * {
   box-sizing: border-box;
@@ -52,43 +53,56 @@ main > :is(h2, h3, p, .panel) {
 main > button {
   justify-self: start;
 }
-nav {
+#nav {
   position: fixed;
-  bottom: var(--navigation-offset, 0px);
-  left: 0;
-  right: 0;
-  background: #fff;
-  border-top: 1px solid #ddd;
-  display: flex;
-  justify-content: center;
-  padding-bottom: env(safe-area-inset-bottom);
+  bottom: calc(var(--navigation-gap) + var(--navigation-offset, 0px));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  border: 1px solid #d5dfd5;
+  border-radius: 26px;
+  background: #fffefa;
+  box-shadow:
+    0 4px 16px #263c3424,
+    0 1px 4px #263c3414;
   z-index: 5;
 }
-nav button {
-  flex: 1;
-  max-width: 160px;
-  border: 0;
-  border-radius: 0;
-  background: white;
-  color: #456052;
-  font-size: 12px;
-
+#nav button {
+  min-width: 0;
+  min-height: 60px;
+  padding: 7px 2px 5px;
+  border-radius: 20px;
+  background: transparent;
+  color: #3e594b;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.14;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 3px;
-  line-height: 1.2;
-  min-width: 0;
-  padding: 8px 3px;
+  gap: 4px;
 }
 .nav-icon {
-  font-size: 16px;
-  line-height: 20px;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-nav button.active {
-  background: #e0e9db;
-  font-weight: bold;
+#nav button[aria-current] {
+  background: #dfe9dd;
+  color: #243e31;
+}
+#nav button:focus-visible {
+  outline-offset: -2px;
 }
 button,
 input,
@@ -315,12 +329,8 @@ main {
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
   padding-bottom: calc(
-    96px + env(safe-area-inset-bottom) + var(--navigation-offset, 0px)
+    86px + var(--navigation-gap) + var(--navigation-offset, 0px)
   );
-}
-nav {
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
 }
 input,
 select,

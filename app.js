@@ -245,18 +245,52 @@ function occOpts(includeAutomatic = true, includePlan = () => true) {
       ]),
   ];
 }
-function render() {
-  $("nav").innerHTML = [
+const navigationTabs = [
+  [
     "Home",
+    '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>',
+  ],
+  [
     "People",
+    '<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 4.2a3 3 0 0 1 0 5.6M17.5 14.2A4 4 0 0 1 21 18v2"/>',
+  ],
+  [
     "Discover",
+    '<path d="M10 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8ZM19 16v5m-2.5-2.5h5"/>',
+  ],
+  [
     "Presents",
+    '<path d="M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9M12 7v14M12 7H8.5a2.5 2.5 0 1 1 2.4-3.2L12 7Zm0 0h3.5a2.5 2.5 0 1 0-2.4-3.2L12 7Z"/><rect x="3" y="7" width="18" height="4" rx="1"/>',
+  ],
+  [
     "Greeting cards",
-  ]
-    .map(
-      (p, i) =>
-        `<button class="${page === p ? "active" : ""}" ${page === p ? 'aria-current="page"' : ""} onclick="go('${p}')"><span class="nav-icon" aria-hidden="true">${["⌂", "♧", "✧", "🎁", "✉"][i]}</span><span>${p}</span></button>`,
-    )
+    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  ],
+];
+
+const navigationParents = {
+  Profile: "People",
+  "Deck progress": "People",
+  Occasions: "Presents",
+  "Occasion plan": "Presents",
+  "Person gifts": "Presents",
+  "Yearly presents": "Presents",
+};
+
+function render() {
+  $("nav").innerHTML = navigationTabs
+    .map(([label, icon]) => {
+      const current =
+        page === label
+          ? "page"
+          : navigationParents[page] === label
+            ? "location"
+            : "";
+      return `<button type="button" ${current ? `aria-current="${current}"` : ""} onclick="go('${label}')">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icon}</svg>
+        <span>${label}</span>
+      </button>`;
+    })
     .join("");
   $("main").innerHTML =
     (storageError

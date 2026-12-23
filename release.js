@@ -295,11 +295,13 @@ function trackBottomNavigation() {
   function alignNavigation() {
     // The browser can shrink the visible viewport while the fixed nav still
     // sits at the bottom of the layout viewport.
-    const fixedBottom = nav.getBoundingClientRect().bottom + offset;
+    const layoutBottom =
+      nav.getBoundingClientRect().bottom +
+      parseFloat(getComputedStyle(nav).bottom);
     const visibleBottom = viewport.offsetTop + viewport.height;
     const next =
       viewport.scale === 1
-        ? Math.max(0, Math.ceil(fixedBottom - visibleBottom))
+        ? Math.max(0, Math.ceil(layoutBottom - visibleBottom))
         : 0;
     if (next === offset) return;
     offset = next;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adds a floating bottom navigation bar with matching icons and labels for the five main tabs.
+
 - Adds manual present entry to profiles and the per-person occasion view, with prefilled recipients and the current occasion.
 
 - Adds clothing sizes, product codes, reusable shops and one photo per present, including scanned purchases.
