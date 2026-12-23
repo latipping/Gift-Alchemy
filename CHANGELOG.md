@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keeps gift ideas, other occasion plans and gift history in separate collapsed sections on the recipient’s occasion view.
+
 - Groups each Home occasion with its spending figures in a single card.
 
 - Shows Spent and Committed beneath each planned occasion on Home.

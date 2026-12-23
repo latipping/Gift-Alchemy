@@ -647,7 +647,7 @@ function profilePage() {
   }
   ${practical.length ? `<details class="panel"><summary>Practical details</summary><dl class="profile-notes">${fields(practical)}</dl></details>` : ""}
   ${profileYearlyGifts(profile)}
-  ${profileGiftLists(gifts)}`;
+  ${giftLists(gifts)}`;
 }
 
 function personGiftActions(recipientId, planId = "") {
@@ -656,8 +656,8 @@ function personGiftActions(recipientId, planId = "") {
     ${scanGiftButton(planId, recipientId)}</div>`;
 }
 
-function profileGiftLists(gifts) {
-  return `${Object.entries(giftPhaseLabels)
+function giftLists(gifts, labels = giftPhaseLabels) {
+  return `${Object.entries(labels)
     .map(([phase, label]) => {
       const list = gifts.filter((gift) => giftPhase(gift) === phase);
       return list.length

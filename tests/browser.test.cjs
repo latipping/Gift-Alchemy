@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v69", "shell-browser-test-update"),
+          body.toString().replace("shell-v71", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1592,7 +1592,48 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .first()
       .click();
     await btn("Alex Example");
-    await page.getByRole("heading", { name: "Joint example gift" }).waitFor();
+    await page
+      .getByText("No gifts for this occasion yet.", { exact: true })
+      .waitFor();
+    await page.evaluate(
+      ({ recipient, christmas }) => {
+        S.gifts.push(
+          {
+            id: "occasion-view-idea",
+            name: "Unassigned idea fixture",
+            recipients: [recipient],
+            occasion: "",
+            status: "Idea",
+          },
+          {
+            id: "occasion-view-plan",
+            name: "Other plan fixture",
+            recipients: [recipient],
+            occasion: christmas,
+            status: "Shortlisted",
+          },
+        );
+        render();
+      },
+      { recipient: initial.people[0].id, christmas },
+    );
+    for (const [label, giftName] of [
+      ["Gift ideas", "Unassigned idea fixture"],
+      ["Other occasion plans", "Other plan fixture"],
+      ["Gift history", "Joint example gift"],
+    ]) {
+      const section = page.locator("main details.panel").filter({
+        has: page.locator("summary").filter({ hasText: label }),
+      });
+      const gift = section.getByText(giftName, { exact: true });
+      await gift.waitFor({ state: "attached" });
+      assert.equal(await gift.isVisible(), false);
+      await section.locator(":scope > summary").click();
+      await gift.waitFor();
+    }
+    await page.evaluate(() => {
+      S.gifts = S.gifts.filter((gift) => !gift.id.startsWith("occasion-view-"));
+    });
     await btn("Back to event");
     await btn("Back to Calendar");
     await page
@@ -1622,6 +1663,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       birthdayPlan.id,
     );
     await page.getByRole("heading", { name: "For this event" }).waitFor();
+    assert.equal(
+      await page.getByText("Joint example gift", { exact: true }).isVisible(),
+      false,
+    );
     await page
       .locator(".gift-card")
       .filter({ hasText: "Birthday gift fixture" })
@@ -2410,7 +2455,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.20", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.21", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
