@@ -593,6 +593,14 @@ summary {
   font: 650 1.0625rem/1.35 var(--font);
   min-height: 36px;
 }
+details.panel:not([open]) {
+  padding: 0;
+}
+details.panel:not([open]) > summary {
+  min-height: var(--touch-target);
+  padding: 12px 16px;
+  border-radius: inherit;
+}
 #deckResults {
   display: grid;
   gap: var(--control-gap);
@@ -832,15 +840,6 @@ details .profile-card-group {
 }
 .profile-gifts li + li {
   margin-top: 6px;
-}
-
-.deck-progress-panel:not([open]) {
-  padding: 0;
-}
-.deck-progress-panel:not([open]) > summary {
-  min-height: var(--touch-target);
-  padding: 12px 16px;
-  border-radius: inherit;
 }
 
 .progress-summary {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Centres and trims collapsed panels throughout the app.
+
 - Shows the current screen title beside Settings in the safe-area header.
 
 - Opens the gift recipient filter from a gear that matches Settings.

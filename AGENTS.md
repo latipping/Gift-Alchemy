@@ -9,3 +9,4 @@
 - Preserve manual discovery, direct navigation, offline operation and keyboard alternatives. Keep print templates isolated from app chrome and use measured A4 layouts.
 - Run the Playwright suite for release changes. Update the roadmap and changelog when capabilities or limitations change.
 - Use one development branch and one open pull request targeting `main`. Add follow-up changes to that branch and PR. After it merges, reuse the same branch name from current `main` for the next review. Remove superseded branch references only after verifying their work is retained.
+- Apply visual and interaction changes to every instance of the same component across the app unless the user asks for a specific exception. Check with the user when the intended scope is unclear.
