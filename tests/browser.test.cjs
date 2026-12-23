@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v43", "shell-browser-test-update"),
+          body.toString().replace("shell-v44", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -523,7 +523,14 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await fill("name", "Example Christmas gift");
     await page.locator("#status").selectOption("Decided");
     await modalBtn("Save");
-    await page.getByRole("heading", { name: "Decided · 1" }).waitFor();
+    await page.getByRole("heading", { name: "Decided 1" }).waitFor();
+    const decided = page
+      .locator(".occasion-stage")
+      .filter({ hasText: "Decided" });
+    assert.equal(await decided.evaluate((stage) => stage.open), false);
+    assert.equal(await decided.locator(".gift-card").isVisible(), false);
+    await decided.locator("summary").press("Enter");
+    await decided.locator(".gift-card").waitFor();
     const occasionLayout = await page.locator("main").evaluate((main) => {
       const stage = main.querySelector(".occasion-stage");
       const actions = stage.previousElementSibling;
@@ -569,7 +576,14 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     for (const gift of await page.locator("[name=bulkGift]").all())
       await gift.check();
     await modalBtn("Move selected");
-    await page.getByRole("heading", { name: "Decided · 2" }).waitFor();
+    await page.getByRole("heading", { name: "Decided 2" }).waitFor();
+    if (
+      !(await page
+        .locator(".occasion-stage[open] summary")
+        .filter({ hasText: /^Decided/ })
+        .count())
+    )
+      await page.getByRole("heading", { name: "Decided 2" }).click();
     await page
       .locator(".gift-card")
       .filter({ hasText: "Bulk stage fixture" })
@@ -581,7 +595,14 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await fill("giftShopName", "Example shop");
     await modalBtn("Save purchase");
     assert.equal((await snapshot()).gifts[0].supplier, "Example shop");
-    await page.getByRole("heading", { name: "Ordered / making · 1" }).waitFor();
+    await page.getByRole("heading", { name: "Ordered / making 1" }).waitFor();
+    if (
+      !(await page
+        .locator(".occasion-stage[open] summary")
+        .filter({ hasText: /^Ordered \/ making/ })
+        .count())
+    )
+      await page.getByRole("heading", { name: "Ordered / making 1" }).click();
     await page.getByText("Recipient overview", { exact: true }).click();
     await page
       .locator(".occasion-recipients li")
@@ -594,7 +615,14 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Edit");
     await page.locator("#status").selectOption("Shortlisted");
     await modalBtn("Save");
-    await page.getByRole("heading", { name: "Shortlisted · 1" }).waitFor();
+    await page.getByRole("heading", { name: "Shortlisted 1" }).waitFor();
+    if (
+      !(await page
+        .locator(".occasion-stage[open] summary")
+        .filter({ hasText: /^Shortlisted/ })
+        .count())
+    )
+      await page.getByRole("heading", { name: "Shortlisted 1" }).click();
     await btn("Edit");
     await modalBtn("Delete");
     await page.evaluate(() => {
@@ -745,6 +773,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         "SKU-012",
       ],
     );
+    await page.getByRole("heading", { name: "Received / made 1" }).click();
     await page
       .locator(".gift-card")
       .filter({ hasText: "Barcode fixture gift" })
@@ -1055,6 +1084,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Choose from backlog");
     await page.locator("#backlogGift").selectOption(giftId);
     await modalBtn("Propose");
+    await page.getByRole("heading", { name: "Shortlisted 1" }).click();
     await btn("Edit");
     await fill("actual", "42");
     await modalBtn("Save");
@@ -1873,7 +1903,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.4", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.5", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shows occasion gift stages as collapsed rows with arrows and gift counts.
+
 - Adds quick recipient navigation, bulk gift stage changes and a Buy action with saved shops. Uses Gifts consistently in the app.
 
 - Adds a floating bottom navigation bar with matching icons and labels for the five main tabs.

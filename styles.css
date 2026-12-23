@@ -788,13 +788,61 @@ details .profile-card-group {
   background: #a6b6a64d;
 }
 .gift-card,
-.occasion-stage {
+.occasion-stage-gifts {
   display: grid;
   gap: 12px;
 }
 .gift-card > :is(h3, p, .row),
-.occasion-stage > :is(h3, .panel) {
+.occasion-stage-gifts > .panel {
   margin: 0;
+}
+.occasion-stage {
+  border: 1px solid #cbd9cc;
+  border-radius: 14px;
+  background: #e9f0e6;
+}
+.occasion-stage > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 16px;
+  list-style: none;
+  border-radius: inherit;
+}
+.occasion-stage > summary::-webkit-details-marker {
+  display: none;
+}
+.occasion-stage > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.occasion-stage[open] > summary::after {
+  transform: rotate(45deg);
+}
+.occasion-stage h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.02rem;
+}
+.occasion-stage-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #d5e2d4;
+  font:
+    600 0.8rem system-ui,
+    sans-serif;
+}
+.occasion-stage-gifts {
+  padding: 0 8px 8px;
 }
 .gift-meta {
   display: flex;

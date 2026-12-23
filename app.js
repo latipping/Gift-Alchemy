@@ -49,6 +49,7 @@ function save() {
   }
 }
 function go(p) {
+  if (p === "Occasion plan") expandedOccasionStages.clear();
   if (p === "Discover" && page !== p) {
     sortExpanded = false;
     combinationsExpanded = false;
@@ -1124,6 +1125,7 @@ function dateRows(year = new Date().getFullYear()) {
   return rows.sort((a, b) => a.date.localeCompare(b.date));
 }
 let planId = "";
+const expandedOccasionStages = new Set();
 
 function openOccasion(id) {
   planId = resolveOccasion(id);
@@ -1173,8 +1175,11 @@ function occasionPlan() {
         ? [...stages]
             .map(([status, stage]) => {
               return stage.length
-                ? `<section class="occasion-stage"><h3>${esc(status)} · ${stage.length}</h3>
-        ${stage.map((gift) => giftCard(gift)).join("")}</section>`
+                ? `<details class="occasion-stage" ${expandedOccasionStages.has(status) ? "open" : ""}>
+        <summary onclick="if(this.parentElement.open) expandedOccasionStages.delete('${status}'); else expandedOccasionStages.add('${status}')">
+          <h3>${esc(status)} <span class="occasion-stage-count">${stage.length}</span></h3>
+        </summary>
+        <div class="occasion-stage-gifts">${stage.map((gift) => giftCard(gift)).join("")}</div></details>`
                 : "";
             })
             .join("")
