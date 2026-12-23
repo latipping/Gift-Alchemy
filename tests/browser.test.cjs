@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v67", "shell-browser-test-update"),
+          body.toString().replace("shell-v68", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -1644,7 +1644,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       { giftId, christmas },
     );
     await nav("Home");
-    assert.equal(await page.locator("main .spending-metrics").count(), 0);
+    assert.equal(
+      await page.locator("main .spending-metrics:visible").count(),
+      0,
+    );
     const homeLayout = await page.locator("main").evaluate((main) => {
       const occasions = main.querySelector(".event-actions").closest(".panel");
       const shortcuts = main.querySelector(".grid");
@@ -1654,6 +1657,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       );
     });
     assert.equal(homeLayout, true);
+    await page
+      .locator("summary")
+      .filter({ hasText: /^Forthcoming occasions$/ })
+      .click();
+    const homeChristmas = page.locator(".home-occasion").filter({
+      has: page.getByRole("button", { name: /25\/12\/2027.*Christmas 2027/ }),
+    });
+    assert.deepEqual(await homeChristmas.locator("dt").allTextContents(), [
+      "Spent",
+      "Committed",
+    ]);
+    assert.deepEqual(await homeChristmas.locator("dd").allTextContents(), [
+      "£42.00",
+      "£18.00",
+    ]);
     await page.getByRole("button", { name: /Spending/ }).click();
     const spendingPanels = page
       .locator("main .panel")
@@ -2380,7 +2398,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.18", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.19", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page

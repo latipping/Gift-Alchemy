@@ -704,6 +704,17 @@ details[open] > summary + .event-actions {
   justify-items: start;
   gap: var(--control-gap);
 }
+.home-occasion {
+  display: grid;
+  gap: var(--control-gap);
+  width: 100%;
+}
+.home-occasion .spending-metrics > div {
+  padding: 6px 10px;
+}
+.home-occasion .spending-metrics dd {
+  font-size: 1rem;
+}
 .event-row {
   width: 100%;
   text-align: left;
