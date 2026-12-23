@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Uses consistent gaps for navigation, calendar, card sorting and other action groups.
+
 - Adds consistent spacing between Settings actions, including when they wrap onto another line.
 
 - Keeps + Gift and Scan barcode side by side when recipient details wrap on narrow screens.

@@ -342,9 +342,9 @@ function home() {
     .join(
       "",
     )}</div>${panel(`<h3>Spending overview</h3><div class="big">${money(total)}</div><small>Actual recorded spending · joint gifts counted once</small>`)}${panel(
-    "<h3>Upcoming dates</h3>" +
-      upcomingDates().slice(0, 8).map(calendarEventRow).join("") +
-      btn("Calendar", "go('Calendar')"),
+    `<h3>Upcoming dates</h3><div class="event-actions">
+      ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
+      ${btn("Calendar", "go('Calendar')")}</div>`,
   )}`;
 }
 function people() {
@@ -1249,10 +1249,10 @@ function calendar() {
   return `<h2>Calendar</h2><div class="row">${btn("+ Occasion", "editOcc()")}
     ${btn("Occasions", "go('Occasions')", "secondary")}${btn("Print calendar", "printCalendar()", "secondary")}</div>
     ${panel(
-      [...dateRows(), ...deadlineRows()]
+      `<div class="event-actions">${[...dateRows(), ...deadlineRows()]
         .sort((a, b) => a.date.localeCompare(b.date))
         .map(calendarEventRow)
-        .join(""),
+        .join("")}</div>`,
     )}`;
 }
 

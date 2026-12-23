@@ -20,6 +20,7 @@ header {
   background: #365447;
   color: white;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
 }
@@ -63,7 +64,7 @@ main > button {
   padding: 5px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--control-gap);
   border: 1px solid #d5dfd5;
   border-radius: 26px;
   background: #fffefa;
@@ -194,7 +195,7 @@ dialog > .row {
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-  gap: 10px;
+  gap: var(--control-gap);
 }
 .tile {
   padding: 15px;
@@ -321,7 +322,7 @@ a {
 }
 
 header {
-  gap: 12px;
+  gap: var(--control-gap);
   padding-left: max(18px, env(safe-area-inset-left));
   padding-right: max(18px, env(safe-area-inset-right));
 }
@@ -371,7 +372,7 @@ h3,
 .combination-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--control-gap);
   min-width: 0;
   padding: 6px;
   border: 1px solid #36544730;
@@ -441,7 +442,7 @@ h3,
   box-shadow:
     0 4px 0 #36544738,
     0 8px 0 #36544712;
-  gap: 5px;
+  gap: var(--control-gap);
   padding: 18px;
 }
 .swipe small {
@@ -477,7 +478,12 @@ h3,
   font-size: 13px;
 }
 .sort-actions {
-  margin-top: 12px;
+  display: grid;
+  gap: var(--control-gap);
+  margin-top: var(--section-gap);
+}
+.sort-actions > .row {
+  margin: 0;
 }
 summary {
   cursor: pointer;
@@ -555,6 +561,11 @@ summary {
   }
 }
 
+.event-actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--control-gap);
+}
 .event-row {
   width: 100%;
   text-align: left;
@@ -947,8 +958,10 @@ details .profile-card-group {
   display: grid;
   gap: var(--control-gap);
 }
-.contact-address-choice {
+.contact-import #contactResults:not(:empty) {
   margin-top: var(--control-gap);
+}
+.contact-address-choice {
   text-align: left;
   white-space: pre-wrap;
 }
@@ -960,6 +973,12 @@ details .profile-card-group {
   margin-inline: auto;
   border: 1px solid #d9ddd4;
   background: white;
+}
+#appUpdateStatus:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--control-gap);
 }
 .print-controls > span {
   flex: 0 0 auto;

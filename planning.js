@@ -37,11 +37,11 @@ let eventPersonId;
 let giftBackPage;
 
 function calendarEventRow(row) {
-  return `<p>${btn(
+  return btn(
     esc(displayProfileDate(row.date) + " · " + row.name),
     `openCalendarEvent(${esc(JSON.stringify(row))})`,
     "secondary event-row",
-  )}</p>`;
+  );
 }
 
 function openCalendarEvent(row) {
