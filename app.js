@@ -342,9 +342,9 @@ function home() {
     .join(
       "",
     )}</div>${panel(`<h3>Spending overview</h3><div class="big">${money(total)}</div><small>Actual recorded spending · joint gifts counted once</small>`)}${panel(
-    "<h3>Upcoming dates</h3>" +
-      upcomingDates().slice(0, 8).map(calendarEventRow).join("") +
-      btn("Calendar", "go('Calendar')"),
+    `<h3>Upcoming dates</h3><div class="event-actions">
+      ${upcomingDates().slice(0, 8).map(calendarEventRow).join("")}
+      ${btn("Calendar", "go('Calendar')")}</div>`,
   )}`;
 }
 function people() {
@@ -687,7 +687,7 @@ function presentsPage() {
   };
 
   return `<h2>Gifts</h2><div class="gift-toolbar">
-    ${btn("+ Save idea", "editGift()")}${scanGiftButton("", giftRecipientFilter)}${btn("Occasions", "go('Occasions')", "secondary")}${btn("Yearly gifts", "go('Yearly gifts')", "secondary")}</div>
+    ${btn("+ Add gift", "editGift()")}${scanGiftButton("", giftRecipientFilter)}${btn("Occasions", "go('Occasions')", "secondary")}${btn("Yearly gifts", "go('Yearly gifts')", "secondary")}</div>
     <div class="gift-views" role="group" aria-label="Gift views">
       ${Object.entries(giftPhaseLabels)
         .map(
@@ -719,11 +719,9 @@ function giftCard(g) {
     .join(" · ");
   const phase = giftPhase(g);
   const status =
-    phase === "backlog"
-      ? "Idea"
-      : phase === "history" && g.status === "Ordered / making"
-        ? "Bought · awaiting delivery"
-        : g.status;
+    phase === "history" && g.status === "Ordered / making"
+      ? "Bought · awaiting delivery"
+      : g.status || "Idea";
   const price = [g.actual, g.committed, g.estimate].find(
     (value) => value !== "" && value != null,
   );
@@ -920,12 +918,17 @@ function singlePlanRecipient(id) {
   return recipients.length === 1 ? recipients : [];
 }
 
-function giftStatusOptions(occasionId, existingStatus) {
+function giftStatusOptions(
+  occasionId,
+  existingStatus,
+  allowUnassignedOrder = false,
+) {
   return giftStates
     .filter(
       (status) =>
         occasionId ||
         status === existingStatus ||
+        (allowUnassignedOrder && status === "Ordered / making") ||
         ["Idea", "Received / made", "Wrapped", "Given"].includes(status),
     )
     .map((status) => [status, status]);
@@ -970,15 +973,16 @@ function editGift(
             .join("\n")
         : "",
     };
-  const quickIdea = !id && !planId && !personEntry;
-  const chooseOccasion = personEntry && !planId;
+  const addEntry = personEntry || (!id && !idea && page === "Gifts");
+  const quickIdea = !id && !planId && !addEntry;
+  const chooseOccasion = addEntry && !planId;
   const plan =
     S.occasions.find((item) => item.id === planId) ?? automaticOccasion(planId);
   const giftOccasion = () =>
     chooseOccasion ? val("giftOccasion") : g.occasion;
   const occasionOptions = (recipientIds) =>
     occOpts(true, (item) =>
-      recipientIds.some((recipient) =>
+      (recipientIds.length ? recipientIds : [""]).some((recipient) =>
         occasionAppliesToPerson(item, recipient),
       ),
     );
@@ -1009,7 +1013,7 @@ function editGift(
     giftDetailsFields(g);
 
   modal(
-    personEntry ? "Add gift" : quickIdea ? "Save gift idea" : "Gift",
+    addEntry ? "Add gift" : quickIdea ? "Save gift idea" : "Gift",
     (!id && !personEntry
       ? '<button id="scanInstead" type="button" class="secondary">Scan barcode</button>'
       : "") +
@@ -1020,9 +1024,9 @@ function editGift(
         ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), "")}`
         : "") +
       (!quickIdea
-        ? `<label for="status">Status</label>${select("status", giftStatusOptions(g.occasion, g.status), g.status)}`
+        ? `<label for="status">Status</label>${select("status", giftStatusOptions(g.occasion, g.status, chooseOccasion), g.status)}`
         : "") +
-      (personEntry
+      (addEntry
         ? `<details class="gift-entry-details"><summary>Costs, shop, photo and other details</summary>${details}</details>`
         : details) +
       (id
@@ -1030,20 +1034,30 @@ function editGift(
         ${g.recipients.length ? btn(g.yearlyGiftId && S.yearlyGifts.some((rule) => rule.id === g.yearlyGiftId) ? "Edit yearly gift" : "Repeat yearly", `yearlyGiftFromRecord('${id}')`, "secondary") : ""}
         ${btn("Delete", `deleteGift('${id}')`, "danger")}</div>`
         : "") +
-      (personEntry ? '<p id="giftEntryStatus" role="status"></p>' : ""),
+      (addEntry ? '<p id="giftEntryStatus" role="status"></p>' : ""),
     () => {
-      if (!val("name").trim() || (personEntry && !selected().length)) {
-        const status = $("giftEntryStatus");
-        if (status)
-          status.textContent = "Enter a gift name and choose a recipient.";
+      const name = val("name").trim();
+      if (!name || (personEntry && !selected().length)) {
+        const feedback = $("giftEntryStatus");
+        if (feedback)
+          feedback.textContent = !name
+            ? "Enter a gift name."
+            : "Choose a recipient.";
         return false;
       }
+      const occasionId = giftOccasion();
+      const status = val("status") || g.status;
+      const method =
+        val("method") ||
+        (chooseOccasion && !occasionId && status === "Ordered / making"
+          ? "Buy"
+          : "");
       return persistGift({
         ...g,
         ...giftFormFields(),
-        occasion: giftOccasion(),
-        status: val("status") || g.status,
-        method: val("method"),
+        occasion: occasionId,
+        status,
+        method,
       });
     },
     "Save",
@@ -1059,7 +1073,7 @@ function editGift(
     const picker = $("giftOccasion");
     const status = $("status");
     picker.onchange = () => {
-      const next = giftStatusOptions(picker.value);
+      const next = giftStatusOptions(picker.value, undefined, true);
       const preferred =
         picker.value && status.value === "Idea" ? "Shortlisted" : status.value;
       const value = next.some(([id]) => id === preferred) ? preferred : "Idea";
@@ -1249,10 +1263,10 @@ function calendar() {
   return `<h2>Calendar</h2><div class="row">${btn("+ Occasion", "editOcc()")}
     ${btn("Occasions", "go('Occasions')", "secondary")}${btn("Print calendar", "printCalendar()", "secondary")}</div>
     ${panel(
-      [...dateRows(), ...deadlineRows()]
+      `<div class="event-actions">${[...dateRows(), ...deadlineRows()]
         .sort((a, b) => a.date.localeCompare(b.date))
         .map(calendarEventRow)
-        .join(""),
+        .join("")}</div>`,
     )}`;
 }
 

@@ -419,13 +419,20 @@ function sortingPanel() {
         ${previous ? `<small>Previous choice · ${esc(labels[previous])}</small>` : ""}
         ${cardDetails()[c.id] ? `<small>${esc(cardDetails()[c.id])}</small>` : ""}
       </div>
-      ${c.alt ? "" : `<div class="row sort-actions">${btn("No", "rate('no')", "danger")}${btn("Maybe", "rate('maybe')", "secondary")}${btn("Yes", "rate('yes')")}</div>`}
-      <div class="row sort-actions">${btn("Don’t know", "rate('unknown')", "secondary")}${btn("Note", "detail()", "secondary")}${btn("Exclude", "rate('exclude')", "danger")}</div>`
+        `
         : session
           ? '<p role="status">No cards left in this round. Use Review choices to revisit answers.</p><span class="swipe-feedback" id="swipeFeedback" role="status"></span>'
           : ""
     }
-    ${session?.history.length ? `<div class="sort-actions">${btn("Undo last choice", "undo()", "secondary")}</div>` : ""}
+    ${
+      c || session?.history.length
+        ? `<div class="sort-actions">
+      ${c && !c.alt ? `<div class="row">${btn("No", "rate('no')", "danger")}${btn("Maybe", "rate('maybe')", "secondary")}${btn("Yes", "rate('yes')")}</div>` : ""}
+      ${c ? `<div class="row">${btn("Don’t know", "rate('unknown')", "secondary")}${btn("Note", "detail()", "secondary")}${btn("Exclude", "rate('exclude')", "danger")}</div>` : ""}
+      ${session?.history.length ? `<div class="row">${btn("Undo last choice", "undo()", "secondary")}</div>` : ""}
+    </div>`
+        : ""
+    }
   </details>`;
 }
 

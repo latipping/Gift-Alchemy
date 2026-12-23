@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v47", "shell-browser-test-update"),
+          body.toString().replace("shell-v49", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -81,12 +81,38 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     page.getByRole("button", { name, exact: true }).first().click();
   const modalBtn = (name) =>
     page.locator("dialog").getByRole("button", { name, exact: true }).click();
+  const controlGaps = (group) =>
+    group.evaluate((container) => {
+      const style = getComputedStyle(container);
+      const expected = parseFloat(style.getPropertyValue("--control-gap"));
+      const boxes = [...container.children]
+        .filter((element) => element.checkVisibility())
+        .map((element) => element.getBoundingClientRect());
+      return {
+        spaced:
+          boxes.length > 1 &&
+          parseFloat(style.gap) === expected &&
+          boxes.slice(1).every((box, index) => {
+            const previous = boxes[index];
+            return (
+              box.left - previous.right >= expected - 0.5 ||
+              box.top - previous.bottom >= expected - 0.5
+            );
+          }),
+        wraps: boxes.some(
+          (box, index) => index > 0 && box.left <= boxes[index - 1].left,
+        ),
+      };
+    });
   const fill = (id, value) => page.locator("#" + id).fill(value);
   const snapshot = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("giftAlchemyV1")));
   try {
     await page.goto(url);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    assert.ok((await controlGaps(page.locator("#nav"))).spaced);
+    assert.ok((await controlGaps(page.locator("main .grid"))).spaced);
+    assert.ok((await controlGaps(page.locator("main .event-actions"))).spaced);
     assert.deepEqual(
       await page.evaluate(() => SEED.map((deck) => deck.cards.length)),
       [134, 20, 110, 69, 27],
@@ -392,7 +418,12 @@ test("release workflows at a GitHub Pages project subpath", async () => {
         ].join("\r\n"),
       ),
     });
-    await page.getByRole("button", { name: /Home.*12 Synthetic Lane/ }).click();
+    const homeAddress = page.getByRole("button", {
+      name: /Home.*12 Synthetic Lane/,
+    });
+    await homeAddress.waitFor();
+    assert.ok((await controlGaps(page.locator("#contactResults"))).spaced);
+    await homeAddress.click();
     const importedAddress =
       "12 Synthetic Lane\nExampletown\nAB1 2CD\nUnited Kingdom";
     assert.equal(await page.locator("#address").inputValue(), importedAddress);
@@ -1010,6 +1041,19 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByRole("button", { name: "Start", exact: true })
       .click();
     assert.equal(await page.locator(".choice").count(), 2);
+    const preferenceCard = page.locator("#swipe");
+    const preferenceGaps = await preferenceCard
+      .locator("button")
+      .evaluateAll((buttons) =>
+        buttons
+          .slice(1)
+          .map(
+            (button, index) =>
+              button.getBoundingClientRect().top -
+              buttons[index].getBoundingClientRect().bottom,
+          ),
+      );
+    assert.deepEqual(preferenceGaps, [8, 8]);
     await btn("Either / both");
     await page.getByLabel("Person or group").selectOption(initial.groups[0].id);
     assert.equal(
@@ -1034,6 +1078,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       [800, 3],
     ]) {
       await page.setViewportSize({ width, height: 812 });
+      assert.ok(
+        (await controlGaps(page.locator(".combination-actions").first()))
+          .spaced,
+      );
       const layout = await page
         .locator(".combination-grid")
         .evaluate((grid) => ({
@@ -1147,8 +1195,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .click();
     await modalBtn("Delete");
     await page.locator("#giftRecipientFilter").selectOption("");
-    await btn("+ Save idea");
+    await btn("+ Add gift");
     await fill("name", "Draft test gift");
+    await page.locator("#giftOccasion").selectOption(christmas);
+    assert.equal(await page.locator("#status").inputValue(), "Shortlisted");
+    await page.locator(".gift-entry-details summary").click();
     await fill("notes", "Synthetic draft note");
     await modalBtn("Scan barcode");
     assert.equal(
@@ -1159,18 +1210,53 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       await page.locator("#purchaseNotes").inputValue(),
       "Synthetic draft note",
     );
+    assert.equal(await page.locator("#purchaseOccasion").count(), 0);
     await modalBtn("Cancel");
-    await btn("+ Save idea");
-    await fill("name", "Already given test gift");
-    await page.locator("[name=recipient]").first().check();
+
+    await btn("+ Add gift");
+    await fill("name", "Ordered without an occasion");
+    assert.equal(await page.locator("#giftOccasion").inputValue(), "");
+    await page.locator("#status").selectOption("Ordered / making");
     await modalBtn("Save");
+    const unassigned = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Ordered without an occasion",
+    );
+    assert.deepEqual(
+      [unassigned.occasion, unassigned.status, unassigned.method],
+      ["", "Ordered / making", "Buy"],
+    );
     await page
-      .locator(".panel")
-      .filter({ hasText: "Already given test gift" })
+      .locator(".gift-card")
+      .filter({ hasText: unassigned.name })
       .getByRole("button", { name: "Edit", exact: true })
       .click();
+    await modalBtn("Delete");
+
+    await btn("+ Add gift");
+    await fill("name", "Already given test gift");
+    await page.locator("[name=recipient]").first().check();
+    await page.locator("#giftOccasion").selectOption(christmas);
     await page.locator("#status").selectOption("Given");
+    await page.locator(".gift-entry-details summary").click();
+    await page.locator("#method").selectOption("Buy");
+    await fill("actual", "15.50");
+    await page
+      .getByLabel("Shop", { exact: true })
+      .selectOption({ label: "Example shop" });
     await modalBtn("Save");
+    const givenPurchase = (await snapshot()).gifts.find(
+      (gift) => gift.name === "Already given test gift",
+    );
+    assert.deepEqual(
+      [
+        givenPurchase.occasion,
+        givenPurchase.status,
+        givenPurchase.method,
+        givenPurchase.actual,
+        givenPurchase.supplier,
+      ],
+      [christmas, "Given", "Buy", "15.50", "Example shop"],
+    );
     await nav("Home");
     await page.getByRole("button", { name: /Dates.*Calendar/ }).click();
     await page
@@ -1425,36 +1511,16 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     let wrappedBackupActions = false;
     for (const width of [320, 375, 850]) {
       await page.setViewportSize({ width, height: 812 });
-      const gaps = await page.locator("main").evaluate((main) => {
-        const expected = parseFloat(
-          getComputedStyle(main).getPropertyValue("--control-gap"),
-        );
-        const groups = ["Export backup", "Manage decks"].map(
-          (name) =>
-            [...main.querySelectorAll("button")].find(
-              (button) => button.textContent === name,
-            ).parentElement,
-        );
-        return groups.map((group) => {
-          const buttons = [...group.querySelectorAll("button")].map((button) =>
-            button.getBoundingClientRect(),
-          );
-          const wraps = buttons.some(
-            (button, i) => i > 0 && button.top > buttons[i - 1].top,
-          );
-          const spaced = buttons.slice(1).every((button, i) => {
-            const previous = buttons[i];
-            const gap =
-              button.top === previous.top
-                ? button.left - previous.right
-                : button.top - previous.bottom;
-            return gap >= expected - 0.5;
-          });
-          return { wraps, spaced };
-        });
+      const backupActions = page.locator(".row").filter({
+        has: page.getByRole("button", { name: "Export backup", exact: true }),
       });
-      assert.ok(gaps.every(({ spaced }) => spaced));
-      wrappedBackupActions ||= gaps[0].wraps;
+      const toolsActions = page.locator(".row").filter({
+        has: page.getByRole("button", { name: "Manage decks", exact: true }),
+      });
+      const backupGaps = await controlGaps(backupActions);
+      assert.ok(backupGaps.spaced);
+      assert.ok((await controlGaps(toolsActions)).spaced);
+      wrappedBackupActions ||= backupGaps.wraps;
     }
     assert.equal(wrappedBackupActions, true);
     await page.setViewportSize({ width: 375, height: 812 });
@@ -1957,7 +2023,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.8", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.9", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
