@@ -745,13 +745,23 @@ function giftCard(g) {
     ${g.productCode ? `<p>Product code ${esc(g.productCode)}</p>` : ""}
     ${g.photo ? `<img class="gift-photo" src="${esc(g.photo)}" alt="Photo of ${esc(g.name)}" loading="lazy">` : ""}
     ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
-    <div class="row gift-actions">${phase !== "history" ? btn("Buy", `buyGift('${g.id}')`) : ""}${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}${btn("Duplicate", `duplicateGift('${g.id}')`, "secondary")}</div>
-    <div class="row gift-shopping">
+    <div class="row gift-actions">
+      <button type="button" aria-expanded="false" aria-controls="gift-shopping-${g.id}" onclick="toggleGiftShopping(this)">Buy</button>
+      ${phase !== "history" ? btn("Record purchase", `recordGiftPurchase('${g.id}')`, "secondary") : ""}
+      ${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}${btn("Duplicate", `duplicateGift('${g.id}')`, "secondary")}
+    </div>
+    <div class="row gift-shopping" id="gift-shopping-${g.id}" hidden>
       <a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a>
       <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a>
       <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a></div>`,
     "gift-card",
   );
+}
+
+function toggleGiftShopping(button) {
+  const choices = $(button.getAttribute("aria-controls"));
+  button.setAttribute("aria-expanded", String(choices.hidden));
+  choices.hidden = !choices.hidden;
 }
 
 function proposeGift(id) {
@@ -810,7 +820,7 @@ function returnGiftToBacklog(id) {
   render();
 }
 
-function buyGift(id) {
+function recordGiftPurchase(id) {
   const gift = S.gifts.find((item) => item.id === id);
   if (!gift || giftPhase(gift) === "history") return;
   modal(

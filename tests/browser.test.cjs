@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v50", "shell-browser-test-update"),
+          body.toString().replace("shell-v51", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -621,7 +621,34 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByRole("button", { name: "Edit", exact: true })
       .click();
     await modalBtn("Delete");
-    await btn("Buy");
+    const giftCard = page
+      .locator(".gift-card")
+      .filter({ hasText: "Example Christmas gift" });
+    const buy = giftCard.getByRole("button", { name: "Buy", exact: true });
+    const shoppingLinks = giftCard.locator(".gift-shopping");
+    assert.equal(await shoppingLinks.isVisible(), false);
+    await buy.press("Enter");
+    assert.equal(await buy.getAttribute("aria-expanded"), "true");
+    for (const [retailer, hostname, query] of [
+      ["Google", "www.google.com", "q"],
+      ["Amazon", "www.amazon.co.uk", "k"],
+      ["Etsy", "www.etsy.com", "q"],
+    ]) {
+      const link = shoppingLinks.getByRole("link", {
+        name: retailer,
+        exact: true,
+      });
+      await link.waitFor();
+      const address = new URL(await link.getAttribute("href"));
+      assert.equal(address.hostname, hostname);
+      assert.match(address.searchParams.get(query), /^Example Christmas gift/);
+    }
+    await buy.click();
+    assert.equal(await buy.getAttribute("aria-expanded"), "false");
+    assert.equal(await shoppingLinks.isVisible(), false);
+    await giftCard
+      .getByRole("button", { name: "Record purchase", exact: true })
+      .click();
     await page.getByLabel("Shop", { exact: true }).selectOption("new");
     await fill("giftShopName", "Example shop");
     await modalBtn("Save purchase");
@@ -1154,7 +1181,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await btn("Edit");
     await fill("actual", "42");
     await modalBtn("Save");
-    await btn("Buy");
+    await btn("Record purchase");
     await page
       .getByLabel("Shop", { exact: true })
       .selectOption({ label: "Example shop" });
