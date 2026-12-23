@@ -382,7 +382,8 @@ function render() {
       </button>`;
     })
     .join("");
-  $("main").innerHTML =
+  const main = $("main");
+  main.innerHTML =
     (storageError
       ? panel(
           "<strong>Data could not be loaded.</strong> Download the original data in Settings. Saving is paused.",
@@ -409,6 +410,13 @@ function render() {
         Decks: decks,
       }[page] || home
     )();
+  const title = main.querySelector("h2");
+  $("screenTitle").textContent = title?.textContent ?? page;
+  title?.remove();
+
+  const actions = main.querySelector("[data-screen-actions]");
+  $("screenActions").replaceChildren(...(actions?.children ?? []));
+  actions?.remove();
 }
 function home() {
   return `<h2>Your gifting space</h2><div class="grid">${[
@@ -784,7 +792,15 @@ function presentsPage() {
     history: "Bought or made gifts will appear here.",
   };
 
-  return `<h2>Gifts</h2><div class="gift-toolbar">
+  return `<h2>Gifts</h2><div data-screen-actions>
+      ${
+        S.people.length
+          ? `<button type="button" class="secondary icon-button${giftRecipientFilter ? " is-filtered" : ""}" aria-label="Filter gifts" title="Filter gifts" aria-haspopup="dialog" ${giftRecipientFilter ? 'aria-describedby="activeGiftFilter"' : ""} onclick="editGiftFilter()">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#settings-gear"></use></svg>
+      </button>`
+          : ""
+      }
+    </div><div class="gift-toolbar">
     ${btn("+ Add gift", "editGift()")}${scanGiftButton("", giftRecipientFilter)}${btn("Occasions", "go('Occasions')", "secondary")}${btn("Yearly gifts", "go('Yearly gifts')", "secondary")}</div>
     <div class="gift-views" role="group" aria-label="Gift views">
       ${Object.entries(giftPhaseLabels)
@@ -795,13 +811,7 @@ function presentsPage() {
         )
         .join("")}
     </div>
-    ${
-      S.people.length
-        ? `<div class="form-field"><label for="giftRecipientFilter">Recipient</label>
-      <select id="giftRecipientFilter" onchange="giftRecipientFilter=this.value;render()">
-        ${opts([["", "Everyone"], ...alphabetical(S.people).map((p) => [p.id, p.name])], giftRecipientFilter)}</select></div>`
-        : ""
-    }
+    ${giftRecipientFilter ? `<p id="activeGiftFilter" class="muted">Showing gifts for ${esc(personName(giftRecipientFilter))}</p>` : ""}
     ${giftView === "backlog" ? occasionBacklog() : ""}
     ${
       gifts
@@ -809,6 +819,20 @@ function presentsPage() {
         .map((gift) => giftCard(gift))
         .join("") || `<p>${messages[giftView]}</p>`
     }`;
+}
+
+function editGiftFilter() {
+  modal(
+    "Filter gifts",
+    `<label for="giftRecipientFilter">Recipient</label>
+    ${select("giftRecipientFilter", [["", "Everyone"], ...alphabetical(S.people).map((profile) => [profile.id, profile.name])], giftRecipientFilter)}`,
+    () => {
+      giftRecipientFilter = val("giftRecipientFilter");
+    },
+    "Apply",
+    render,
+    false,
+  );
 }
 
 function giftCard(g) {

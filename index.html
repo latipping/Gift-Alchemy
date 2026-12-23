@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#f7f8f4" />
     <link rel="manifest" href="manifest.json" />
-    <meta name="gift-version" content="1.1.14" />
+    <meta name="gift-version" content="1.1.15" />
     <title>Gift Alchemy</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
@@ -16,12 +16,24 @@
   </head>
   <body>
     <header>
-      <h1><span class="brand-mark" aria-hidden="true">✧</span>Gift Alchemy</h1>
-      <button class="secondary" aria-label="Settings" onclick="go('Settings')">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6m4 4v6" />
-        </svg>
-      </button>
+      <h1 id="screenTitle">Your gifting space</h1>
+      <div class="header-actions">
+        <div id="screenActions"></div>
+        <button
+          class="secondary icon-button"
+          aria-label="Settings"
+          onclick="go('Settings')"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <g id="settings-gear">
+              <path
+                d="M10 3h4l.6 2.3 1.7 1 2.3-.6 2 3.5-1.7 1.7v2.2l1.7 1.7-2 3.5-2.3-.6-1.7 1-.6 2.3h-4l-.6-2.3-1.7-1-2.3.6-2-3.5 1.7-1.7v-2.2L3.4 9.2l2-3.5 2.3.6 1.7-1Z"
+              />
+              <circle cx="12" cy="12" r="3" />
+            </g>
+          </svg>
+        </button>
+      </div>
     </header>
     <main id="main"></main>
     <nav id="nav" aria-label="Main navigation"></nav>

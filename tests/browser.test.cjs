@@ -28,7 +28,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       let body = await readFile(path);
       if (path.endsWith("/sw.js") && newerWorker) {
         body = Buffer.from(
-          body.toString().replace("shell-v62", "shell-browser-test-update"),
+          body.toString().replace("shell-v64", "shell-browser-test-update"),
         );
       }
       res.writeHead(200, {
@@ -110,6 +110,11 @@ test("release workflows at a GitHub Pages project subpath", async () => {
   try {
     await page.goto(url);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page
+      .locator("header")
+      .getByRole("heading", { name: "Your gifting space", level: 1 })
+      .waitFor();
+    assert.equal(await page.locator("main > h2").count(), 0);
     assert.ok((await controlGaps(page.locator("#nav"))).spaced);
     assert.ok((await controlGaps(page.locator("main .grid"))).spaced);
     const forthcoming = page
@@ -1321,9 +1326,24 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByRole("button", { name: "Edit", exact: true })
       .click();
     await modalBtn("Delete");
+    const header = page.locator("header");
+    await header.getByRole("heading", { name: "Gifts", level: 1 }).waitFor();
+    const filterGifts = header.getByRole("button", {
+      name: "Filter gifts",
+      exact: true,
+    });
+    assert.equal(
+      await filterGifts.locator("use").getAttribute("href"),
+      "#settings-gear",
+    );
+    await filterGifts.press("Enter");
     await page
       .locator("#giftRecipientFilter")
       .selectOption(initial.people[0].id);
+    await modalBtn("Apply");
+    await page
+      .getByText("Showing gifts for Alex Example", { exact: true })
+      .waitFor();
     await btn("Scan barcode");
     assert.equal(
       await page.getByLabel("Alex Example", { exact: true }).isChecked(),
@@ -1344,7 +1364,10 @@ test("release workflows at a GitHub Pages project subpath", async () => {
       .getByRole("button", { name: "Edit", exact: true })
       .click();
     await modalBtn("Delete");
+    await filterGifts.click();
     await page.locator("#giftRecipientFilter").selectOption("");
+    await modalBtn("Apply");
+    assert.equal(await page.locator("#activeGiftFilter").count(), 0);
     await btn("+ Add gift");
     await fill("name", "Draft test gift");
     await page.locator("#giftOccasion").selectOption(christmas);
@@ -1620,6 +1643,21 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     });
     await nav("Gifts");
     await page.setViewportSize({ width: 320, height: 700 });
+    const titleFits = await page.locator("header").evaluate((header) => {
+      const title = header.querySelector("h1").getBoundingClientRect();
+      const filter = header
+        .querySelector("[aria-label='Filter gifts']")
+        .getBoundingClientRect();
+      const settings = header
+        .querySelector("[aria-label='Settings']")
+        .getBoundingClientRect();
+      return (
+        title.right < filter.left &&
+        filter.right < settings.left &&
+        settings.right <= innerWidth
+      );
+    });
+    assert.ok(titleFits);
     await page.evaluate(() => window.scrollTo(0, 800));
     await page.waitForFunction(() => window.scrollY >= 790);
     const floatingBar = page.getByRole("navigation", {
@@ -2270,7 +2308,7 @@ test("release workflows at a GitHub Pages project subpath", async () => {
     await context.setOffline(false);
     await btn("Settings");
     await btn("Refresh now");
-    await page.getByText("Up to date · v1.1.14", { exact: true }).waitFor();
+    await page.getByText("Up to date · v1.1.15", { exact: true }).waitFor();
     await context.setOffline(true);
     await btn("Refresh now");
     await page
