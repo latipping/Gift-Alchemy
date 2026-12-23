@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Labels gift stage buttons with the action they perform, such as Mark wrapped or Mark given.
+
+- Hides retailer search links behind Buy and keeps purchase logging under Record purchase.
+
+- Adds an editable Duplicate action to gift cards. Copies are saved as independent gifts.
+
 - Adds one entry form in Gifts for ideas, plans and purchases, with optional occasions and lifecycle stages.
 
 - Uses consistent gaps for navigation, calendar, card sorting and other action groups.

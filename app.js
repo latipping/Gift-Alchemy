@@ -651,6 +651,16 @@ const giftStates = [
   "Wrapped",
   "Given",
 ];
+const giftStageActions = {
+  "Received / made": "Mark received",
+  Wrapped: "Mark wrapped",
+  Given: "Mark given",
+};
+
+function nextGiftStage(status) {
+  return giftStates[giftStates.indexOf(status) + 1];
+}
+
 let giftView = "backlog";
 let giftRecipientFilter = "";
 const giftPhaseLabels = {
@@ -725,6 +735,7 @@ function giftCard(g) {
   const price = [g.actual, g.committed, g.estimate].find(
     (value) => value !== "" && value != null,
   );
+  const nextAction = giftStageActions[nextGiftStage(g.status)];
   const controls =
     phase === "backlog"
       ? btn("Propose for occasion", `proposeGift('${g.id}')`)
@@ -732,9 +743,9 @@ function giftCard(g) {
         ? `${g.method === "Make" ? btn("Mark made", `markGiftAcquired('${g.id}')`) : ""}
         ${btn("Move occasion", `proposeGift('${g.id}')`, "secondary")}
         ${btn("Return to backlog", `returnGiftToBacklog('${g.id}')`, "secondary")}`
-        : g.status === "Given"
-          ? ""
-          : btn("Next stage", `advanceGift('${g.id}')`);
+        : nextAction
+          ? btn(nextAction, `advanceGift('${g.id}')`)
+          : "";
 
   return panel(
     `<h3 id="gift-title-${g.id}" tabindex="-1">${esc(g.name)}</h3>
@@ -745,13 +756,23 @@ function giftCard(g) {
     ${g.productCode ? `<p>Product code ${esc(g.productCode)}</p>` : ""}
     ${g.photo ? `<img class="gift-photo" src="${esc(g.photo)}" alt="Photo of ${esc(g.name)}" loading="lazy">` : ""}
     ${g.notes ? `<details class="gift-notes"><summary>Notes</summary><p>${esc(g.notes)}</p></details>` : ""}
-    <div class="row gift-actions">${phase !== "history" ? btn("Buy", `buyGift('${g.id}')`) : ""}${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}</div>
-    <div class="row gift-shopping">
+    <div class="row gift-actions">
+      <button type="button" aria-expanded="false" aria-controls="gift-shopping-${g.id}" onclick="toggleGiftShopping(this)">Buy</button>
+      ${phase !== "history" ? btn("Record purchase", `recordGiftPurchase('${g.id}')`, "secondary") : ""}
+      ${controls}${btn("Edit", `editGift('${g.id}')`, "secondary")}${btn("Duplicate", `duplicateGift('${g.id}')`, "secondary")}
+    </div>
+    <div class="row gift-shopping" id="gift-shopping-${g.id}" hidden>
       <a href="https://www.google.com/search?q=${encodeURIComponent(g.name + " gift UK")}" target="_blank" rel="noopener">Google</a>
       <a href="https://www.amazon.co.uk/s?k=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Amazon</a>
       <a href="https://www.etsy.com/uk/search?q=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Etsy</a></div>`,
     "gift-card",
   );
+}
+
+function toggleGiftShopping(button) {
+  const choices = $(button.getAttribute("aria-controls"));
+  button.setAttribute("aria-expanded", String(choices.hidden));
+  choices.hidden = !choices.hidden;
 }
 
 function proposeGift(id) {
@@ -810,7 +831,7 @@ function returnGiftToBacklog(id) {
   render();
 }
 
-function buyGift(id) {
+function recordGiftPurchase(id) {
   const gift = S.gifts.find((item) => item.id === id);
   if (!gift || giftPhase(gift) === "history") return;
   modal(
@@ -905,11 +926,15 @@ function moveGiftStages(occasionId, recipientId = "") {
 }
 function advanceGift(id) {
   const gift = S.gifts.find((item) => item.id === id);
-  gift.status =
-    giftStates[
-      Math.min(giftStates.indexOf(gift.status) + 1, giftStates.length - 1)
-    ];
-  save();
+  if (!gift) return;
+  const next = nextGiftStage(gift.status);
+  if (!next) return;
+  const previous = gift.status;
+  gift.status = next;
+  if (!save()) {
+    gift.status = previous;
+    return;
+  }
   render();
 }
 function singlePlanRecipient(id) {
@@ -934,6 +959,20 @@ function giftStatusOptions(
     .map((status) => [status, status]);
 }
 
+function duplicateGift(id) {
+  const original = S.gifts.find((gift) => gift.id === id);
+  if (!original) return;
+  const { yearlyGiftId, yearlyGiftYear, ...copy } = original;
+  editGift(null, null, {
+    draft: { ...copy, id: uid() },
+    afterSave: (gift) => {
+      if (page === "Gifts" && !gift.recipients.includes(giftRecipientFilter))
+        giftRecipientFilter = "";
+      renderAfterGiftSave(gift);
+    },
+  });
+}
+
 function editGift(
   id,
   idea,
@@ -941,39 +980,42 @@ function editGift(
     planId = "",
     recipientId = "",
     personEntry = false,
+    draft,
     afterSave = renderAfterGiftSave,
   } = {},
 ) {
   const t = target(),
-    g = S.gifts.find((x) => x.id === id) || {
-      id: uid(),
-      recipients: recipientId
-        ? [recipientId]
-        : planId
-          ? singlePlanRecipient(planId)
-          : page === "Discover"
-            ? t?.members || [person].filter(Boolean)
-            : giftRecipientFilter
-              ? [giftRecipientFilter]
-              : [],
-      occasion: planId,
-      status: planId ? "Shortlisted" : "Idea",
-      name: idea?.title || "",
-      notes: idea
-        ? [
-            idea.description,
-            idea.why,
-            idea.interests,
-            idea.emotion,
-            idea.cost,
-            idea.effort,
-            idea.personalisation,
-          ]
-            .filter(Boolean)
-            .join("\n")
-        : "",
-    };
-  const addEntry = personEntry || (!id && !idea && page === "Gifts");
+    g = draft ??
+      S.gifts.find((x) => x.id === id) ?? {
+        id: uid(),
+        recipients: recipientId
+          ? [recipientId]
+          : planId
+            ? singlePlanRecipient(planId)
+            : page === "Discover"
+              ? t?.members || [person].filter(Boolean)
+              : giftRecipientFilter
+                ? [giftRecipientFilter]
+                : [],
+        occasion: planId,
+        status: planId ? "Shortlisted" : "Idea",
+        name: idea?.title || "",
+        notes: idea
+          ? [
+              idea.description,
+              idea.why,
+              idea.interests,
+              idea.emotion,
+              idea.cost,
+              idea.effort,
+              idea.personalisation,
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : "",
+      };
+  const addEntry =
+    Boolean(draft) || personEntry || (!id && !idea && page === "Gifts");
   const quickIdea = !id && !planId && !addEntry;
   const chooseOccasion = addEntry && !planId;
   const plan =
@@ -1013,15 +1055,21 @@ function editGift(
     giftDetailsFields(g);
 
   modal(
-    addEntry ? "Add gift" : quickIdea ? "Save gift idea" : "Gift",
-    (!id && !personEntry
+    draft
+      ? "Duplicate gift"
+      : addEntry
+        ? "Add gift"
+        : quickIdea
+          ? "Save gift idea"
+          : "Gift",
+    (!id && !personEntry && !draft
       ? '<button id="scanInstead" type="button" class="secondary">Scan barcode</button>'
       : "") +
       (personEntry && plan ? `<p>${esc(plan.name)}</p>` : "") +
       field("Name / idea", "name", g.name) +
       `<fieldset id="giftRecipients"><legend>Recipients</legend>${checks(g.recipients)}</fieldset>` +
       (chooseOccasion
-        ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), "")}`
+        ? `<label for="giftOccasion">Occasion (optional)</label>${select("giftOccasion", occasionOptions(g.recipients), g.occasion)}`
         : "") +
       (!quickIdea
         ? `<label for="status">Status</label>${select("status", giftStatusOptions(g.occasion, g.status, chooseOccasion), g.status)}`
@@ -1060,7 +1108,7 @@ function editGift(
         method,
       });
     },
-    "Save",
+    draft ? "Save copy" : "Save",
     afterSave,
     false,
   );

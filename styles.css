@@ -864,6 +864,9 @@ details .profile-card-group {
 .gift-recipient {
   color: #50675b;
 }
+.gift-shopping[hidden] {
+  display: none;
+}
 .gift-shopping > a {
   display: inline-flex;
   align-items: center;
